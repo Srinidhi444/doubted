@@ -24,11 +24,11 @@ export function Countdown({ until, serverNow }: { until: string; serverNow: numb
     [Math.floor(left / 60) % 60, "minutes"], [left % 60, "seconds"],
   ] as const;
   return (
-    <dl role="timer" className="grid w-full max-w-lg grid-cols-4 border-y border-line">
+    <dl role="timer" className="grid w-full max-w-lg lg:max-w-none grid-cols-4 border-y border-line">
       {parts.map(([value, unit]) => (
         <div key={unit} className="flex flex-col-reverse gap-2 py-6">
           <dt className="text-xs text-muted sm:text-sm">{unit}</dt>
-          <dd className="font-serif text-5xl leading-none tabular-nums sm:text-7xl">{value}</dd>
+          <dd className="font-serif text-5xl leading-none tabular-nums sm:text-7xl lg:text-8xl">{value}</dd>
         </div>
       ))}
     </dl>

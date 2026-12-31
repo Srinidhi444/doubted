@@ -23,7 +23,7 @@ export function BrowseList({ goals }: { goals: BrowseGoal[] }) {
     return next;
   };
   return (
-    <ul className="border-t border-line">
+    <ul className="border-t border-line lg:grid lg:grid-cols-2 lg:gap-x-20">
       {goals.map((g) => <Item key={g.slug} goal={g} vote={vote} />)}
     </ul>
   );
@@ -75,7 +75,7 @@ function Item({ goal, vote }: { goal: BrowseGoal; vote: Vote }) {
       </div>
       {error && <ErrorNote>{error}</ErrorNote>}
       {canVote && (
-        <div className="grid grid-cols-2 gap-3 sm:max-w-sm">
+        <div className="grid grid-cols-2 gap-3 sm:max-w-sm lg:mt-auto">
           <button className="btn" disabled={busy} aria-label={`I doubt it: ${goal.body}`} onClick={() => cast(false)}>I doubt it</button>
           <button className="btn" disabled={busy} aria-label={`Will do it: ${goal.body}`} onClick={() => cast(true)}>Will do it</button>
         </div>

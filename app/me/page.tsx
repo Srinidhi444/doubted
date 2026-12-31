@@ -32,12 +32,16 @@ export default async function MePage() {
   const line = shareLine(goal.result, goal.stage);
   const card = `/g/${goal.slug}/card.png?v=${goal.result.total}-${goal.stage}-${goal.hideName ? "a" : "n"}`;
   return (
-    <div className="rise flex flex-col gap-12">
+    <div className="rise flex flex-col gap-12 lg:grid lg:grid-cols-2 lg:items-start lg:gap-20">
+      <div className="flex flex-col gap-12 lg:sticky lg:top-12">
       <div className="flex flex-col gap-3">
         {goal.stage === "done" && <Done />}
-        <p className="goal text-3xl leading-tight sm:text-4xl">{goal.body}</p>
+        <p className="goal text-3xl leading-tight sm:text-4xl lg:text-5xl">{goal.body}</p>
       </div>
       <ResultView result={goal.result} about="you" stage={goal.stage} />
+      </div>
+
+      <div className="flex min-w-0 flex-col gap-12">
 
       {goal.hidden ? (
         <p className="border-l-2 border-accent pl-4 leading-relaxed">
@@ -71,6 +75,7 @@ export default async function MePage() {
           <DeleteGoal />
         </div>
       </section>
+      </div>
     </div>
   );
 }

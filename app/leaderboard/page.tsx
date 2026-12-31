@@ -11,9 +11,16 @@ import { biggestUpsets, countriesByGoals, mostDoubted } from "@/lib/service";
 export const metadata: Metadata = { title: "Leaderboard" };
 export const dynamic = "force-dynamic";
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({
+  title, wide = false, children,
+}: {
+  title: string;
+  /** Spans both columns on wide screens. */
+  wide?: boolean;
+  children: React.ReactNode;
+}) {
   return (
-    <section className="flex flex-col gap-6">
+    <section className={`flex flex-col gap-6 ${wide ? "lg:col-span-2" : ""}`}>
       <h2 className="font-serif text-4xl leading-tight sm:text-5xl">{title}</h2>
       {children}
     </section>
@@ -37,7 +44,7 @@ export default async function LeaderboardPage() {
     );
   }
   return (
-    <div className="rise flex flex-col gap-20">
+    <div className="rise flex flex-col gap-20 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-20">
       <h1 className="sr-only">Leaderboard</h1>
       <Section title="Most doubted">
         {doubted.length > 0 ? <RankedGoals goals={doubted} showDone /> : (
@@ -49,8 +56,8 @@ export default async function LeaderboardPage() {
           <Empty>Nobody has proved the doubters wrong yet.</Empty>
         )}
       </Section>
-      <Section title="Countries by goals posted">
-        <ol className="border-t border-line">
+      <Section title="Countries by goals posted" wide>
+        <ol className="border-t border-line lg:grid lg:grid-cols-2 lg:gap-x-20">
           {countries.map((c, i) => (
             <li key={c.country} className="flex items-baseline gap-4 border-b border-line py-4">
               <span className="w-7 text-sm tabular-nums text-muted">{i + 1}</span>

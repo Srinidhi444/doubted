@@ -7,7 +7,7 @@ export function Message({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="rise my-auto flex flex-col items-start gap-5 py-10">
+    <div className="rise my-auto flex flex-col items-start gap-5 py-10 lg:mx-auto lg:w-full lg:max-w-2xl">
       <h1 className="font-serif text-4xl leading-tight sm:text-5xl">{title}</h1>
       {children && <div className="max-w-md leading-relaxed text-muted">{children}</div>}
       {action}

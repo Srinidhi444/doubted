@@ -52,6 +52,15 @@ async function shot(page, label) {
   if (wide > 0) problems.push(`${label}: scrolls sideways by ${wide}px`);
   await page.screenshot({ path: `${SHOTS}/${label}.png`, fullPage: true });
 }
+/** The same page at laptop size, as the same visitor. */
+async function desktop(page, path, label) {
+  const phone = page.viewportSize();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(BASE + path);
+  await page.waitForTimeout(1200);
+  await shot(page, `desktop-${label}`);
+  await page.setViewportSize(phone);
+}
 async function call(path, body, method = "POST") {
   const res = await fetch(BASE + path, {
     signal: AbortSignal.timeout(10_000), method, body: body && JSON.stringify(body),
@@ -74,7 +83,7 @@ const watchdog = setTimeout(() => {
   void browser.close();
 }, 75_000);
 
-const ctx = { BASE, sql, newPage, shot, call, postGoal, assert, step: (s) => console.log(`ok  ${s}`), writeFileSync, SHOTS };
+const ctx = { BASE, sql, newPage, shot, desktop, call, postGoal, assert, step: (s) => console.log(`ok  ${s}`), writeFileSync, SHOTS };
 try {
   for (let i = 0; ; i++) {
     if (await fetch(`${BASE}/leaderboard`).then((r) => r.ok, () => false)) break;

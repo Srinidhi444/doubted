@@ -47,7 +47,7 @@ export function Confirm() {
   }
 
   return (
-    <div className="rise my-auto flex flex-col gap-9">
+    <div className="rise focus-column my-auto flex flex-col gap-9">
       <div className="flex flex-col gap-4">
         <p>{name} set this goal for 2027 and asked you to confirm it.</p>
         <h1 className="goal text-5xl leading-[1.05] sm:text-6xl">{request.goal.body}</h1>

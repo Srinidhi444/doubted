@@ -38,12 +38,12 @@ export default async function Home() {
   }
   const guess = (await headers()).get("x-vercel-ip-country");
   return (
-    <div className="rise my-auto flex flex-col gap-10">
-      <div className="flex flex-col gap-4">
-        <h1 className="font-serif text-[2.75rem] leading-[1.05] sm:text-6xl">
+    <div className="rise my-auto flex flex-col gap-10 lg:grid lg:grid-cols-[1.1fr_1fr] lg:items-center lg:gap-24">
+      <div className="flex flex-col gap-4 lg:gap-8">
+        <h1 className="font-serif text-[2.75rem] leading-[1.05] sm:text-6xl lg:text-[5.25rem] lg:leading-none">
           One goal for 2027. Will you actually do it?
         </h1>
-        <p className="max-w-md leading-relaxed text-muted">
+        <p className="max-w-md leading-relaxed text-muted lg:text-lg lg:leading-relaxed">
           Post it. Strangers vote on whether you will. On {REVEAL_LABEL}, everyone finds out who was right.
         </p>
       </div>

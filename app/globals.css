@@ -43,6 +43,8 @@
   }
   .field:focus { outline: none; border-bottom-color: var(--color-accent); box-shadow: 0 1px 0 var(--color-accent); }
   .goal { font-family: var(--font-serif); overflow-wrap: anywhere; text-wrap: balance; }
+  /* One thing to do: a centred column on wide screens. */
+  .focus-column { @apply lg:mx-auto lg:my-auto lg:w-full lg:max-w-2xl lg:flex-none; }
   .rise { animation: rise 320ms ease-out both; }
 }
 

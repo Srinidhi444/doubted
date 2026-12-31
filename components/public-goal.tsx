@@ -34,7 +34,7 @@ export function PublicGoalView({ goal }: { goal: PublicGoal }) {
 
   if (goal.viewer === "owner") {
     return (
-      <div className="rise my-auto flex flex-col items-start gap-8">
+      <div className="rise focus-column my-auto flex flex-col items-start gap-8">
         <p className="text-sm text-muted">This is your goal</p>
         <h1 className="goal text-5xl leading-[1.05] sm:text-6xl">{goal.body}</h1>
         <Link href="/me" className="btn btn-solid">See your result</Link>
@@ -44,7 +44,7 @@ export function PublicGoalView({ goal }: { goal: PublicGoal }) {
 
   if (!result) {
     return (
-      <div className="flex flex-1 flex-col gap-4">
+      <div className="focus-column flex flex-1 flex-col gap-4">
         <p className="text-sm">Will they actually do it? Vote to see what strangers think.</p>
         {error && <ErrorNote>{error}</ErrorNote>}
         <VoteCard key={round} goal={goal} onVote={vote} />
@@ -54,19 +54,21 @@ export function PublicGoalView({ goal }: { goal: PublicGoal }) {
   }
 
   return (
-    <div className="rise my-auto flex flex-col gap-10">
-      <div className="flex flex-col gap-3 border-b border-line pb-8">
+    <div className="rise my-auto flex flex-col gap-10 lg:grid lg:grid-cols-2 lg:items-center lg:gap-24">
+      <div className="flex flex-col gap-3 border-b border-line pb-8 lg:gap-5 lg:border-0 lg:pb-0">
         <Byline goal={goal} />
         {goal.stage === "done" && <Done />}
-        <p className="goal text-3xl leading-tight sm:text-4xl">{goal.body}</p>
+        <p className="goal text-3xl leading-tight sm:text-4xl lg:text-6xl lg:leading-[1.05]">{goal.body}</p>
       </div>
-      <ResultView result={result} about="this" stage={goal.stage} />
-      {goal.stage === "over" ? (
-        <Link href="/reveal" className="btn btn-solid sm:self-start">See who was right</Link>
-      ) : (
-        <Link href="/" className="btn btn-solid sm:self-start">Post your goal</Link>
-      )}
-      {!goal.isExample && <ReportButton slug={goal.slug} />}
+      <div className="flex flex-col gap-10">
+        <ResultView result={result} about="this" stage={goal.stage} />
+        {goal.stage === "over" ? (
+          <Link href="/reveal" className="btn btn-solid sm:self-start">See who was right</Link>
+        ) : (
+          <Link href="/" className="btn btn-solid sm:self-start">Post your goal</Link>
+        )}
+        {!goal.isExample && <ReportButton slug={goal.slug} />}
+      </div>
     </div>
   );
 }

@@ -55,7 +55,7 @@ export function VoteCard({
   return (
     <div className="flex flex-1 flex-col gap-5">
       <article
-        className="flex min-h-72 flex-1 touch-pan-y select-none flex-col justify-between gap-8 rounded-lg border border-line bg-white p-6 sm:max-h-96 sm:p-9"
+        className="flex min-h-72 flex-1 touch-pan-y select-none flex-col justify-between gap-8 rounded-lg border border-line bg-white p-6 sm:max-h-96 sm:p-9 lg:min-h-96"
         style={{
           transform: `translateX(${x}) rotate(${tilt}deg)`,
           transition: start.current ? "none" : `transform ${EXIT_MS}ms ease-in`,

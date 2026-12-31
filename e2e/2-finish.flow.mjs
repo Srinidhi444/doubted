@@ -1,4 +1,4 @@
-export default async function finish({ BASE, sql, newPage, shot, call, postGoal, assert, step, writeFileSync, SHOTS }) {
+export default async function finish({ BASE, sql, newPage, shot, desktop, call, postGoal, assert, step, writeFileSync, SHOTS }) {
   const me = await newPage();
   await postGoal(me, "Cycle from Pune to Goa");
   const [{ slug }] = await sql`select slug from goals where body like 'Cycle%'`;
@@ -58,15 +58,19 @@ export default async function finish({ BASE, sql, newPage, shot, call, postGoal,
   await visitor.goto(`${BASE}/reveal`);
   await visitor.getByRole("timer").waitFor();
   await shot(visitor, "35-countdown");
-  step("leaderboards and countdown");
+  for (const [path, label] of [["/", "landing"], ["/vote", "vote"], ["/goals", "goals"], ["/leaderboard", "leaderboard"], ["/reveal", "countdown"], [`/g/${other.slug}`, "goal-before"], [`/g/${slug}`, "goal-after"]])
+    await desktop(visitor, path, label);
+  await desktop(me, "/me", "result");
+  step("leaderboards, countdown and desktop layouts");
 
   await sql.unsafe(`create or replace function public.reveal_at() returns timestamptz
     language sql stable set search_path = '' as $$ select now() $$`);
-  await visitor.reload();
+  await visitor.goto(`${BASE}/reveal`);
   await visitor.getByText("1 of 6 goals finished").waitFor();
   await visitor.getByText("of votes were right").waitFor();
   await visitor.waitForTimeout(1200);
   await shot(visitor, "36-reveal");
+  await desktop(visitor, "/reveal", "reveal");
   await visitor.goto(BASE);
   await visitor.getByText("The votes are in.").waitFor();
   await visitor.goto(`${BASE}/g/${other.slug}`);

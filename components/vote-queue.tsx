@@ -71,7 +71,7 @@ export function VoteQueue({ manageUrl }: { manageUrl: string | null }) {
       );
     }
     return (
-      <div role="status" className="wait flex flex-1 flex-col gap-5">
+      <div role="status" className="wait focus-column flex flex-1 flex-col gap-5">
         <span className="sr-only">Loading goals</span>
         <div className="h-5 w-40 rounded-sm bg-line" />
         <div className="min-h-72 flex-1 rounded-lg border border-line bg-white sm:max-h-96" />
@@ -105,7 +105,7 @@ export function VoteQueue({ manageUrl }: { manageUrl: string | null }) {
 
   const counting = queue.hasGoal && !queue.unlocked;
   return (
-    <div className="flex flex-1 flex-col gap-4">
+    <div className="focus-column flex flex-1 flex-col gap-4">
       <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 text-sm">
         <p aria-live="polite">
           {counting

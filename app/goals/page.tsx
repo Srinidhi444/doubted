@@ -43,7 +43,7 @@ export default async function GoalsPage({ searchParams }: Props) {
 
   return (
     <div className="rise flex flex-col gap-8">
-      <h1 className="font-serif text-5xl leading-tight sm:text-6xl">Will they do it?</h1>
+      <h1 className="font-serif text-5xl leading-tight sm:text-6xl lg:text-7xl">Will they do it?</h1>
       <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <nav aria-label="Sort goals" className="flex gap-6">
           {([["new", "New"], ["voted", "Most voted"]] as const).map(([key, label]) => (

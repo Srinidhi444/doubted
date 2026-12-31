@@ -16,8 +16,8 @@ export default async function RevealPage() {
   const db = await getDb();
   if (!(await isRevealed(db))) {
     return (
-      <div className="rise my-auto flex flex-col items-start gap-10">
-        <h1 className="font-serif text-5xl leading-[1.05] sm:text-6xl">Then we find out who was right.</h1>
+      <div className="rise my-auto flex flex-col items-start gap-10 lg:mx-auto lg:w-full lg:max-w-3xl lg:gap-12">
+        <h1 className="font-serif text-5xl leading-[1.05] sm:text-6xl lg:text-7xl">Then we find out who was right.</h1>
         <Countdown until={REVEAL_AT} serverNow={Date.now()} />
         <p className="text-muted">{REVEAL_LABEL}, 00:00 UTC</p>
         <Link href="/vote" className="btn btn-solid">Vote while you can</Link>
@@ -28,8 +28,8 @@ export default async function RevealPage() {
   if (stats.goals === 0) return <Message title="No goals were posted this year." />;
   const n = (x: number) => x.toLocaleString("en");
   return (
-    <div className="rise flex flex-col gap-16">
-      <h1 className="font-serif text-5xl leading-[1.05] sm:text-6xl">
+    <div className="rise flex flex-col gap-16 lg:grid lg:grid-cols-2 lg:items-start lg:gap-20">
+      <h1 className="font-serif text-5xl leading-[1.05] sm:text-6xl lg:col-span-2 lg:text-8xl">
         {n(stats.finished)} of {n(stats.goals)} {stats.goals === 1 ? "goal" : "goals"} finished
       </h1>
       {stats.rightPct !== null && (
