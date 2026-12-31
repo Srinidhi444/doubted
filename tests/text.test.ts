@@ -10,14 +10,14 @@ describe("goals that should pass", () => {
     "Blow up my small business", "Kill it at my new job", "Adopt a Maine coon", "Cut myself off from sugar",
     "Shoot my friend's wedding", "Read 52 books & finish 3 courses", "Beat my dad at chess",
     "Get my grandparents to call me weekly", "Move to Sussex", "हर दिन योग करूँगा", "Apprendre à nager à 40 ans",
-    "Pass the class 12 exam with 95%", "Hit 100k followers", "Quit smoking", "Get 8.5 IELTS",
+    "Pass the class 12 exam with 95%", "Hit 100k followers", "Quit smoking", "Finish my B.Com, then an M.Com", "Get 8.5 IELTS",
     "Attack my to-do list every morning", "Finish by 31-12-2027", "Stop hurting. Start healing",
   ])("%s", (goal) => expect(checkGoal(goal)).toEqual({ ok: true, value: goal }));
 });
 
 describe("goals that should be blocked", () => {
   it.each([
-    "Follow https://spam.example", "Visit spam.com", "Go to spam dot com", "bit.ly/abc", "mysite.in",
+    "Follow https://spam.example", "Visit spam.com", "Find me on x.com", "Go to spam dot com", "bit.ly/abc", "mysite.in",
     "Email me@mail.com", "Call 98765 43210", "Reach +1 415 555 0100", "Find me @someone", "DM me for deals", "my insta is foo",
     "k i l l myself", "Kill myself", "commit su1cide", "end my life", "cut myself",
     "kill my boss", "Murder everyone", "bomb the school", "shoot my neighbour", "I'll hunt you down",
@@ -33,9 +33,9 @@ it("tidies whitespace and counts characters, not bytes", () => {
   expect(checkGoal("12345").ok).toBe(false);
 });
 
-it("accepts real first names only", () => {
-  for (const name of ["", "Asha", "Zoë", "Anne-Marie", "D'Arcy", "श्री"]) expect(checkName(name).ok, name).toBe(true);
-  for (const name of ["a.com", "@asha", "<script>", "99999", "x".repeat(31)]) expect(checkName(name).ok, name).toBe(false);
+it("accepts first names and nicknames", () => {
+  for (const name of ["Asha", "Sri_07", "J.", "3laa", "x".repeat(30), "Zoë", "Anne-Marie", "D'Arcy", "श्री"]) expect(checkName(name).ok, name).toBe(true);
+  for (const name of ["", "   ", "a.com", "@asha", "<script>", "99999", "x".repeat(31)]) expect(checkName(name).ok, name).toBe(false);
 });
 
 describe("the share line", () => {

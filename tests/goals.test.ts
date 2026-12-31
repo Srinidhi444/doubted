@@ -43,9 +43,10 @@ describe("goals", () => {
 
   it("rejects bad input", async () => {
     for (const input of [
-      { goal: "", country: "IN" }, { goal: "x".repeat(101), country: "IN" },
-      { goal: "Run", country: "XX" }, { goal: "Run", country: undefined },
-      { goal: "Visit www.spam.com", country: "IN" }, { goal: "Run", firstName: "<b>", country: "IN" },
+      { goal: "", firstName: "A", country: "IN" }, { goal: "x".repeat(101), firstName: "A", country: "IN" },
+      { goal: "Run", firstName: "A", country: "XX" }, { goal: "Run", firstName: "A", country: undefined },
+      { goal: "Run", country: "IN" }, { goal: "Run", firstName: "  ", country: "IN" }, { goal: "Run", firstName: "x".repeat(31), country: "IN" },
+      { goal: "Visit www.spam.com", firstName: "A", country: "IN" }, { goal: "Run", firstName: "<b>", country: "IN" },
     ])
       await expect(createGoal(db, person(), input)).rejects.toMatchObject({ code: "invalid_goal" });
     expect(await db.query("select 1 from public.goals")).toHaveLength(0);

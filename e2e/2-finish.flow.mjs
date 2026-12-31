@@ -74,6 +74,6 @@ export default async function finish({ BASE, sql, newPage, shot, call, postGoal,
   await visitor.waitForTimeout(1200);
   await visitor.getByRole("link", { name: "See who was right" }).waitFor();
   await shot(visitor, "37-public-over");
-  assert.equal((await call("/api/goals", { goal: "Too late", country: "IN" })).status, 410);
+  assert.equal((await call("/api/goals", { goal: "Too late", firstName: "Ravi", country: "IN" })).status, 410);
   step("the reveal, after the date passes");
 }

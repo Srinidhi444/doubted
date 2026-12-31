@@ -57,8 +57,8 @@ export const person = (over: Partial<Visitor> = {}): Visitor => ({
   ...over,
 });
 
-export async function post(db: Db, who = person(), goal = "Run a marathon", country = "IN") {
-  const { slug, token } = await createGoal(db, who, { goal, firstName: "Asha", country });
+export async function post(db: Db, who = person(), goal = "Run a marathon", country = "IN", hideName = false) {
+  const { slug, token } = await createGoal(db, who, { goal, firstName: "Asha", hideName, country });
   return { slug, token, owner: { ...who, ownerToken: token } };
 }
 

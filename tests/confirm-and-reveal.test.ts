@@ -95,7 +95,7 @@ describe("leaderboards", () => {
     for (let i = 0; i < 3; i++) await reportGoal(db, person(), hidden.slug);
     await db.query(`insert into public.goals (slug, body, country, is_example, doubt_count)
       values ('example-one', 'Example goal', 'FR', true, 50)`);
-    expect((await mostDoubted(db)).map((g) => [g.slug, g.doubtPct])).toEqual([[b.slug, 83], [a.slug, 60]]);
+    expect((await mostDoubted(db, person())).map((g) => g.slug)).toEqual([b.slug, a.slug]);
   });
 
   it("lists upsets only for confirmed goals most people doubted", async () => {
@@ -105,7 +105,7 @@ describe("leaderboards", () => {
     await votes(expected.slug, 4, 1);
     await votes(unfinished.slug, 0, 6);
     for (const g of [small, big, expected]) await finish(g);
-    expect((await biggestUpsets(db)).map((g) => g.slug)).toEqual([big.slug, small.slug]);
+    expect((await biggestUpsets(db, person())).map((g) => g.slug)).toEqual([big.slug, small.slug]);
   });
 });
 
@@ -132,7 +132,7 @@ describe("the reveal", () => {
     try {
       expect(await isRevealed(db)).toBe(true);
       await expect(castVote(db, person(), goal.slug, true)).rejects.toMatchObject({ code: "voting_closed" });
-      await expect(createGoal(db, person(), { goal: "Run", country: "IN" })).rejects.toMatchObject({ code: "posting_closed" });
+      await expect(createGoal(db, person(), { goal: "Run", firstName: "Asha", country: "IN" })).rejects.toMatchObject({ code: "posting_closed" });
       expect(await getPublicGoal(db, person(), goal.slug)).toMatchObject({ stage: "over", result: { doubtPct: 100 } });
       await finish(goal);
       expect(await getOwnGoal(db, goal.owner)).toMatchObject({ stage: "done" });

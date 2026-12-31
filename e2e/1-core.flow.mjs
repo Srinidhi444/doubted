@@ -8,7 +8,7 @@ export default async function core({ BASE, sql, newPage, shot, call, postGoal, a
 
   const goals = ["Run a marathon", "Write a novel", "Learn to swim", "Call my grandmother every Sunday", "Open a small bakery", "Finish my degree"];
   for (const [i, goal] of goals.entries()) {
-    const res = await call("/api/goals", { goal, country: ["IN", "IN", "BR", "TR", "CI", "US"][i] });
+    const res = await call("/api/goals", { goal, firstName: "Ravi", country: ["IN", "IN", "BR", "TR", "CI", "US"][i] });
     assert.equal(res.status, 200);
     for (const c of res.cookies) assert.match(c, /HttpOnly/i), assert.match(c, /Secure/i), assert.match(c, /SameSite=lax/i);
   }
@@ -21,6 +21,7 @@ export default async function core({ BASE, sql, newPage, shot, call, postGoal, a
   await me.getByRole("button", { name: "Let strangers decide" }).click();
   await me.getByText("Write a goal first.").waitFor();
   await me.getByLabel("In 2027, I will").fill("Visit www.spam.com");
+  await me.getByLabel("First name").fill("Asha");
   await me.getByLabel("Country").selectOption("IN");
   await me.keyboard.press("Tab");
   await me.getByRole("button", { name: "Let strangers decide" }).click();
@@ -53,7 +54,7 @@ export default async function core({ BASE, sql, newPage, shot, call, postGoal, a
   await me.getByText("Vote 4 of 5").waitFor();
   await swipe(-130);
   await me.getByText("Vote 5 of 5").waitFor();
-  await me.getByRole("button", { name: "No chance" }).click();
+  await me.getByRole("button", { name: "I doubt it" }).click();
   await me.getByText("Now, what do strangers think of yours?").waitFor();
   await shot(me, "07-unlocked");
   const tally = await sql`select count(*) filter (where believes)::int as yes, count(*)::int as n from votes`;
@@ -80,7 +81,7 @@ export default async function core({ BASE, sql, newPage, shot, call, postGoal, a
   for (let i = 0; i < 5; i++) assert.equal((await call(`/api/goals/${slug}/vote`, { believes: i === 0 })).status, 200);
   await visitor.reload();
   assert.ok(!/80%|83%/.test(await visitor.locator("main").innerText()));
-  await visitor.getByRole("button", { name: "No chance" }).click();
+  await visitor.getByRole("button", { name: "I doubt it" }).click();
   await visitor.getByText("of strangers doubt this").waitFor();
   await visitor.waitForTimeout(1200);
   assert.match(await visitor.locator("main").innerText(), /83%/);

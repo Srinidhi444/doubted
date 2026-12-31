@@ -17,6 +17,7 @@ try {
   await me.goto(BASE);
   await me.getByLabel("In 2027, I will").fill("Check that this site works");
   console.log("country guessed:", await me.getByLabel("Country").inputValue());
+  await me.getByLabel("First name").fill("Tester");
   await me.getByLabel("Country").selectOption("IN");
   await me.getByRole("button", { name: "Let strangers decide" }).click();
   await me.waitForURL("**/vote");
