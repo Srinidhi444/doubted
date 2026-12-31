@@ -4,7 +4,7 @@ import { AppError, isErrorCode } from "./errors";
 import { hashToken, newSlug, newToken } from "./hash";
 import { checkGoal, checkName, checkNote, checkProofUrl } from "./moderation";
 import { percent, toResult, type Result, type Stage } from "./result";
-import { MIN_VOTES_FOR_RESULT, VOTES_TO_UNLOCK } from "./config";
+import { ANONYMOUS, MIN_VOTES_FOR_RESULT, PAGE_SIZE, VOTES_TO_UNLOCK } from "./config";
 
 /** Who is asking. All values are already hashed. */
 export type Visitor = { visitor: string; ip: string; ownerToken?: string | null };
@@ -12,7 +12,8 @@ export type Visitor = { visitor: string; ip: string; ownerToken?: string | null 
 export type Card = {
   slug: string;
   body: string;
-  firstName: string | null;
+  /** What the public may see: "Anonymous" when the owner hid their name or gave none. */
+  name: string;
   /** Display name. Resolved on the server so every browser shows the same one. */
   country: string;
   isExample: boolean;
@@ -22,6 +23,7 @@ type GoalRow = {
   slug: string;
   body: string;
   first_name: string | null;
+  hide_name: boolean;
   country: string;
   is_example: boolean;
   status: "live" | "hidden";
@@ -32,15 +34,16 @@ type GoalRow = {
   stage: Stage;
 };
 
-const GOAL_COLS = `g.id::int as id, g.slug, g.body, g.first_name, g.country, g.is_example, g.status,
+const GOAL_COLS = `g.id::int as id, g.slug, g.body, g.first_name, g.hide_name, g.country, g.is_example, g.status,
   g.believe_count, g.doubt_count, g.owner_votes, g.unlocked_at is not null as unlocked,
   case when g.confirmed_at is not null then 'done'
        when now() >= public.reveal_at() then 'over' else 'open' end as stage`;
 
+// The only way a row leaves this file, so a hidden name can't slip out elsewhere.
 const toCard = (g: GoalRow): Card => ({
   slug: g.slug,
   body: g.body,
-  firstName: g.first_name,
+  name: (!g.hide_name && g.first_name) || ANONYMOUS,
   country: countryName(g.country),
   isExample: g.is_example,
 });
@@ -68,7 +71,7 @@ export async function rateLimit(db: Db, key: string, limit: number, seconds: num
 export async function createGoal(
   db: Db,
   who: Visitor,
-  input: { goal?: unknown; firstName?: unknown; country?: unknown },
+  input: { goal?: unknown; firstName?: unknown; hideName?: unknown; country?: unknown },
 ): Promise<{ slug: string; token: string }> {
   const goal = checkGoal(input.goal);
   if (!goal.ok) throw new AppError("invalid_goal", goal.message);
@@ -76,12 +79,14 @@ export async function createGoal(
   if (!name.ok) throw new AppError("invalid_goal", name.message);
   if (!isCountry(input.country)) throw new AppError("invalid_goal", "Choose your country.");
 
+  if (input.hideName !== undefined && typeof input.hideName !== "boolean") throw new AppError("bad_request");
+
   await rateLimit(db, `post:${who.ip}`, 10, 3600);
   const slug = newSlug();
   const token = newToken();
   await guarded(() =>
-    db.query("select public.create_goal($1, $2, $3, $4, $5, $6)", [
-      slug, goal.value, name.value || null, input.country, hashToken(token), who.visitor,
+    db.query("select public.create_goal($1, $2, $3, $4, $5, $6, $7)", [
+      slug, goal.value, name.value, input.hideName ?? false, input.country, hashToken(token), who.visitor,
     ]),
   );
   return { slug, token };
@@ -123,6 +128,9 @@ async function findOwnGoal(db: Db, who: Visitor): Promise<GoalRow | null> {
 }
 
 export type OwnGoal = Card & {
+  /** Their real name, for the owner's eyes only. Null on older goals without one. */
+  ownName: string | null;
+  hideName: boolean;
   hidden: boolean;
   unlocked: boolean;
   result: Result | null;
@@ -142,6 +150,8 @@ export async function getOwnGoal(db: Db, who: Visitor): Promise<OwnGoal | null> 
   );
   return {
     ...toCard(g),
+    ownName: g.first_name,
+    hideName: g.hide_name,
     stage: g.stage,
     confirmation: !last ? "none"
       : last.confirmed === null ? "waiting"
@@ -186,8 +196,22 @@ export async function getQueue(db: Db, who: Visitor): Promise<Queue> {
   };
 }
 
+type Viewer = "owner" | "voted" | "new";
+type ViewerRow = { is_owner: boolean; has_voted: boolean };
+
+/** How this visitor relates to a goal. Takes viewerParams as $1 and $2. */
+const VIEWER_COLS = `
+  (g.manage_hash = $1 or exists (select 1 from public.goal_owners o
+     where o.goal_id = g.id and o.visitor_hash = $2)) is true as is_owner,
+  exists (select 1 from public.votes v
+     where v.goal_id = g.id and v.visitor_hash = $2) as has_voted`;
+const viewerParams = (who: Visitor) => [who.ownerToken ? hashToken(who.ownerToken) : null, who.visitor];
+const viewerOf = (g: ViewerRow): Viewer => (g.is_owner ? "owner" : g.has_voted ? "voted" : "new");
+/** Whether a list may include the percent. Owners still have to unlock theirs first. */
+const mayKnow = (g: GoalRow & ViewerRow) => g.has_voted || (g.is_owner && g.unlocked);
+
 export type PublicGoal = Card & {
-  viewer: "owner" | "voted" | "new";
+  viewer: Viewer;
   stage: Stage;
   /** Null while this visitor can still vote, so the page never leaks it. */
   result: Result | null;
@@ -196,17 +220,13 @@ export type PublicGoal = Card & {
 export async function getPublicGoal(
   db: Db, who: Visitor, slug: string,
 ): Promise<PublicGoal | null> {
-  const [g] = await db.query<GoalRow & { is_owner: boolean; has_voted: boolean }>(
-    `select ${GOAL_COLS},
-       (g.manage_hash = $2 or exists (select 1 from public.goal_owners o
-          where o.goal_id = g.id and o.visitor_hash = $3)) is true as is_owner,
-       exists (select 1 from public.votes v
-          where v.goal_id = g.id and v.visitor_hash = $3) as has_voted
-     from public.goals g where g.slug = $1 and g.status = 'live'`,
-    [slug, who.ownerToken ? hashToken(who.ownerToken) : null, who.visitor],
+  const [g] = await db.query<GoalRow & ViewerRow>(
+    `select ${GOAL_COLS}, ${VIEWER_COLS}
+     from public.goals g where g.slug = $3 and g.status = 'live'`,
+    [...viewerParams(who), slug],
   );
   if (!g) return null;
-  const viewer = g.is_owner ? "owner" : g.has_voted ? "voted" : "new";
+  const viewer = viewerOf(g);
   const show = viewer === "voted" || (viewer === "new" && g.stage !== "open");
   return { ...toCard(g), viewer, stage: g.stage, result: show ? toResult(g.believe_count, g.doubt_count) : null };
 }
@@ -234,6 +254,14 @@ export async function deleteOwnGoal(db: Db, who: Visitor) {
   const own = await findOwnGoal(db, who);
   if (!own) throw new AppError("no_goal");
   await db.query("delete from public.goals where id = $1", [own.id]);
+}
+
+export async function setHideName(db: Db, who: Visitor, hide: unknown) {
+  if (typeof hide !== "boolean") throw new AppError("bad_request");
+  const own = await findOwnGoal(db, who);
+  if (!own) throw new AppError("no_goal");
+  await rateLimit(db, `name:${who.visitor}`, 30, 600);
+  await db.query("update public.goals set hide_name = $2 where id = $1", [own.id, hide]);
 }
 
 export async function countriesByGoals(db: Db, limit = 20) {
@@ -309,31 +337,38 @@ export async function answerConfirmation(db: Db, who: Visitor, token: unknown, c
 // ---------------------------------------------------------------- statistics
 // Every query here leaves out example and hidden goals.
 
-export type RankedGoal = Card & { doubtPct: number; total: number; done: boolean };
+export type RankedGoal = Card & {
+  /** Null while this visitor could still vote on it. */
+  doubtPct: number | null;
+  total: number; done: boolean;
+};
 
-async function rankByDoubt(db: Db, where: string, limit: number): Promise<RankedGoal[]> {
-  const rows = await db.query<GoalRow>(
-    `select ${GOAL_COLS} from public.goals g
+async function rankByDoubt(db: Db, who: Visitor, where: string, limit: number): Promise<RankedGoal[]> {
+  const rows = await db.query<GoalRow & ViewerRow>(
+    `select ${GOAL_COLS}, ${VIEWER_COLS} from public.goals g
      where g.status = 'live' and not g.is_example
-       and g.believe_count + g.doubt_count >= $1 and ${where}
+       and g.believe_count + g.doubt_count >= $3 and ${where}
      order by g.doubt_count::float8 / (g.believe_count + g.doubt_count) desc,
        g.believe_count + g.doubt_count desc, g.id
-     limit $2`,
-    [MIN_VOTES_FOR_RESULT, limit],
+     limit $4`,
+    [...viewerParams(who), MIN_VOTES_FOR_RESULT, limit],
   );
   return rows.map((g) => ({
     ...toCard(g),
     total: g.believe_count + g.doubt_count,
-    doubtPct: percent(g.doubt_count, g.believe_count + g.doubt_count),
+    // Once voting has closed, the percent can't sway anyone.
+    doubtPct: mayKnow(g) || g.stage !== "open"
+      ? percent(g.doubt_count, g.believe_count + g.doubt_count) : null,
     done: g.stage === "done",
   }));
 }
 
-export const mostDoubted = (db: Db, limit = 10) => rankByDoubt(db, "g.doubt_count > 0", limit);
+export const mostDoubted = (db: Db, who: Visitor, limit = 10) =>
+  rankByDoubt(db, who, "g.doubt_count > 0", limit);
 
 /** Finished goals that most voters had doubted. */
-export const biggestUpsets = (db: Db, limit = 10) =>
-  rankByDoubt(db, "g.confirmed_at is not null and g.doubt_count > g.believe_count", limit);
+export const biggestUpsets = (db: Db, who: Visitor, limit = 10) =>
+  rankByDoubt(db, who, "g.confirmed_at is not null and g.doubt_count > g.believe_count", limit);
 
 export type RevealStats = { goals: number; finished: number; votes: number; rightPct: number | null };
 
@@ -348,4 +383,51 @@ export async function revealStats(db: Db): Promise<RevealStats> {
   );
   const { goals, finished, votes, right } = r!;
   return { goals, finished, votes, rightPct: votes === 0 ? null : percent(right, votes) };
+}
+
+// ---------------------------------------------------------------- browsing
+
+export type BrowseGoal = Card & {
+  viewer: Viewer;
+  stage: Stage;
+  votes: number;
+  /** Null until this visitor has voted. */
+  result: Result | null;
+};
+export type BrowseSort = "new" | "voted";
+export type BrowsePage = { goals: BrowseGoal[]; page: number; hasNext: boolean };
+
+const BROWSE_ORDER: Record<BrowseSort, string> = {
+  new: "g.is_example, g.created_at desc, g.id desc",
+  voted: "g.is_example, g.believe_count + g.doubt_count desc, g.id desc",
+};
+
+export async function browseGoals(
+  db: Db, who: Visitor, opts: { sort: BrowseSort; country?: string | null; page?: number },
+): Promise<BrowsePage> {
+  const page = Math.min(Math.max(1, Math.trunc(opts.page ?? 1) || 1), 10_000);
+  const rows = await db.query<GoalRow & ViewerRow>(
+    `select ${GOAL_COLS}, ${VIEWER_COLS} from public.goals g
+     where g.status = 'live' and ($3::text is null or g.country = $3)
+     order by ${BROWSE_ORDER[opts.sort]} limit $4 offset $5`,
+    [...viewerParams(who), opts.country ?? null, PAGE_SIZE + 1, (page - 1) * PAGE_SIZE],
+  );
+  return {
+    page,
+    hasNext: rows.length > PAGE_SIZE,
+    goals: rows.slice(0, PAGE_SIZE).map((g) => ({
+      ...toCard(g),
+      viewer: viewerOf(g),
+      stage: g.stage,
+      votes: g.believe_count + g.doubt_count,
+      result: mayKnow(g) ? toResult(g.believe_count, g.doubt_count) : null,
+    })),
+  };
+}
+
+export async function browseCountries(db: Db): Promise<string[]> {
+  const rows = await db.query<{ country: string }>(
+    "select distinct country from public.goals where status = 'live'",
+  );
+  return rows.map((r) => r.country);
 }

@@ -19,8 +19,9 @@ const unleet = (s: string) =>
 const joinSpelledOut = (s: string) =>
   s.replace(/\b(?:[a-z][\s._*-]+){3,}[a-z]\b/g, (m) => m.replace(/[^a-z]/g, ""));
 
+// "B.Com" and "M.Com" are degrees, not sites.
 const LINK =
-  /https?:|www\.|\b[a-z0-9-]+\.[a-z]{2,}\/|\b[a-z0-9-]{2,}\s?(?:\(dot\)|\[dot\]|\sdot\s)\s?(?:com|net|org|io)\b|\b[a-z0-9-]{2,}\.(?:com|net|org|io|co|app|dev|gg|ly|xyz|info|biz|ai|link|site|online|shop|club|tv|me|in|uk|us)\b(?!')/;
+  /https?:|www\.|\b[a-z0-9-]+\.[a-z]{2,}\/|\b[a-z0-9-]{2,}\s?(?:\(dot\)|\[dot\]|\sdot\s)\s?(?:com|net|org|io)\b|\b(?![bm]\.com\b)[a-z0-9-]+\.(?:com|net|org|io|co|app|dev|gg|ly|xyz|info|biz|ai|link|site|online|shop|club|tv|me|in|uk|us)\b(?!')/;
 const CONTACT =
   /[\w.+-]+\s?@\s?[\w-]+\.\w+|(?:^|[\s(:])@[a-z0-9_.]{2,}|\b(?:dm|whatsapp|follow|message) me\b|\b(?:add|call|text|ring|email|reach) me (?:on|at)\b|\bmy (?:insta(?:gram)?|ig|snap(?:chat)?|telegram|whatsapp|phone number|number) is\b|\b(?:insta(?:gram)?|ig|snap(?:chat)?|telegram|whatsapp|tiktok|discord)\s*[:=]/;
 
@@ -81,14 +82,12 @@ export function checkGoal(input: unknown): Checked {
 }
 
 export function checkName(input: unknown): Checked {
-  if (input == null || input === "") return { ok: true, value: "" };
-  if (typeof input !== "string") return { ok: false, message: "Please check your name." };
-  const value = clean(input);
-  if (value === "") return { ok: true, value: "" };
+  const value = typeof input === "string" ? clean(input) : "";
+  if (value === "") return { ok: false, message: "Add your first name or a nickname." };
   if ([...value].length > NAME_MAX)
     return { ok: false, message: `Keep your name to ${NAME_MAX} characters.` };
-  if (!/^\p{L}[\p{L}\p{M}'’ -]*$/u.test(value) || findProblem(value))
-    return { ok: false, message: "Use just your first name, in letters." };
+  if (!/^[\p{L}\p{N}][\p{L}\p{M}\p{N}'’._ -]*$/u.test(value) || !/\p{L}/u.test(value) || findProblem(value))
+    return { ok: false, message: "Use a first name or nickname, without links or symbols." };
   return { ok: true, value };
 }
 
