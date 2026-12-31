@@ -125,3 +125,43 @@ export async function renderShareCard(goal: ShareCard, headers: Record<string, s
 }
 
 export const cardFileName = (slug: string) => `${APP_NAME.toLowerCase()}-${slug}.png`;
+
+/** The preview for the site itself. */
+export async function renderHomeCard() {
+  const [serif, sans] = await fonts;
+  const look = LOOKS.doubted;
+  return new ImageResponse(
+    (
+      <div
+        style={{
+          width: "100%", height: "100%", display: "flex", flexDirection: "column",
+          justifyContent: "space-between", padding: "48px 60px 52px", background: look.bg,
+          color: look.text, fontFamily: "Serif",
+        }}
+      >
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <span style={{ fontSize: 52 }}>{APP_NAME}</span>
+          <span style={{ fontFamily: "Sans", fontSize: 26 }}>{new URL(siteUrl()).host}</span>
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 34 }}>
+            <div style={{ display: "flex", flexDirection: "column", fontSize: 118, lineHeight: 0.98 }}>
+              <span>One goal for 2027.</span>
+              <span>Will you</span>
+              <span>actually do it?</span>
+            </div>
+            <span style={{ fontFamily: "Sans", fontSize: 30 }}>Post it. Strangers vote.</span>
+          </div>
+          <Dots look={look} filled={(i) => QUESTION[i] === "#"} />
+        </div>
+      </div>
+    ),
+    {
+      width: 1200, height: 630,
+      fonts: [
+        { name: "Serif", data: serif, weight: 400 },
+        { name: "Sans", data: sans, weight: 500 },
+      ],
+    },
+  );
+}

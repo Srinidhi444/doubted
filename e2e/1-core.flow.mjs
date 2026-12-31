@@ -4,7 +4,12 @@ export default async function core({ BASE, sql, newPage, shot, call, postGoal, a
   await shot(empty, "01-leaderboard-empty");
   assert.equal((await empty.goto(`${BASE}/g/doesnotexist`)).status(), 404);
   await shot(empty, "02-not-found");
-  step("empty leaderboard and 404");
+  await empty.goto(BASE);
+  for (const tag of ['meta[property="og:image"]', 'meta[name="twitter:image"]']) {
+    const image = new URL(await empty.locator(tag).first().getAttribute("content"));
+    assert.equal((await fetch(BASE + image.pathname + image.search)).headers.get("content-type"), "image/png");
+  }
+  step("empty leaderboard, 404 and homepage preview image");
 
   const goals = ["Run a marathon", "Write a novel", "Learn to swim", "Call my grandmother every Sunday", "Open a small bakery", "Finish my degree"];
   for (const [i, goal] of goals.entries()) {
