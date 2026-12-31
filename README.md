@@ -23,9 +23,9 @@ No database setup is needed. Without `DATABASE_URL`, development uses an embedde
    - `NEXT_PUBLIC_SITE_URL`: the public address, for example `https://doubted.app`.
 4. **Deploy**, then post a goal and paste its link into a WhatsApp chat to check the preview card.
 
-Or let Vercel create the database: `npx vercel integration add supabase -e production --no-env-pull`. That sets `POSTGRES_URL`, which the app uses when `DATABASE_URL` is missing. You still run the migrations.
+Or let Vercel create the database: `npx vercel integration add supabase -e production --no-env-pull`. That sets `POSTGRES_URL`, which the app uses when `DATABASE_URL` is missing. Then create the tables with `npx vercel env run -e production -- node scripts/migrate.mjs`.
 
-Functions run in Mumbai (`bom1` in `vercel.json`). Keep that next to the Supabase region, because each page makes a few database round trips.
+Functions run in Virginia (`iad1` in `vercel.json`). Keep that next to the Supabase region, because each page makes a few database round trips.
 
 ## Review reported goals
 
