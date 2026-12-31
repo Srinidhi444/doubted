@@ -53,4 +53,8 @@ npm run build && E2E_DATABASE_URL=postgres://... npm run e2e
 - **Private links** carry their secret after the `#`, which browsers don't send to servers. Only the hash is stored.
 - **IP addresses** are only stored as keyed hashes, for rate limits and reports.
 - **Unlocking** counts votes cast after posting. Example goals count toward it but appear only when real goals run out, and never in statistics.
+- **Done** means someone the owner trusts opened a single-use link and confirmed it. The database refuses answers from any browser that owns the goal, but an owner could still open the link in a fresh browser. Voting on a goal stops once it's done.
+- **Statistics:** "Most doubted" and "Biggest upsets" need at least 5 votes, and an upset needs most voters to have doubted it. At the reveal, a vote was right if it backed a confirmed goal or doubted any other. Late confirmations still count, so those numbers can move after 31 Dec 2027.
+- **The reveal date** is `reveal_at()` in the database and `REVEAL_AT` in `lib/config.ts`. Change both together; a test checks they match.
+- **The share card** prints goals in Latin, Vietnamese and Cyrillic letters. Its image library can't shape scripts such as Devanagari or Arabic correctly, so those cards say "My goal for 2027" and the link preview's text carries the goal.
 - **The text filter** (`lib/moderation.ts`) is a word and pattern list, strongest in English. The report button covers the rest.
