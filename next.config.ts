@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const config: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR || ".next",
   poweredByHeader: false,
+  agentRules: false,
   serverExternalPackages: ["@electric-sql/pglite"],
   outputFileTracingIncludes: { "/g/[slug]/card.png": ["./assets/*.ttf"] },
   outputFileTracingExcludes: { "/*": ["./node_modules/@electric-sql/**"] },

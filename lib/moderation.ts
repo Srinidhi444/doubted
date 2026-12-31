@@ -1,4 +1,4 @@
-import { GOAL_MAX, GOAL_MIN, NAME_MAX } from "./config";
+import { GOAL_MAX, GOAL_MIN, NAME_MAX, NOTE_MAX } from "./config";
 
 // A first line of defence, not a complete one: the report button covers what
 // slips through. Patterns run on text that has had accents, lookalike digits
@@ -51,6 +51,11 @@ export function findProblem(text: string): string | null {
   if (LINK.test(plain.replace(/\basp\.net\b/g, ""))) return "Please remove the link. Goals are plain text only.";
   if (CONTACT.test(plain) || hasPhoneNumber(plain))
     return "Please remove contact details. Goals are public.";
+  return findUnsafe(text);
+}
+
+function findUnsafe(text: string): string | null {
+  const plain = fold(text);
   const forms = [plain, unleet(plain), joinSpelledOut(unleet(plain))];
   const hits = (re: RegExp) => forms.some((f) => re.test(f));
   if (hits(SELF_HARM))
@@ -85,4 +90,24 @@ export function checkName(input: unknown): Checked {
   if (!/^\p{L}[\p{L}\p{M}'’ -]*$/u.test(value) || findProblem(value))
     return { ok: false, message: "Use just your first name, in letters." };
   return { ok: true, value };
+}
+
+/** Proof is private to one person, so links and contact details are fine. */
+export function checkNote(input: unknown): Checked {
+  if (input == null || input === "") return { ok: true, value: "" };
+  if (typeof input !== "string") return { ok: false, message: "Please check your note." };
+  const value = clean(input);
+  if ([...value].length > NOTE_MAX)
+    return { ok: false, message: `Keep the note to ${NOTE_MAX} characters.` };
+  const problem = value && findUnsafe(value);
+  return problem ? { ok: false, message: problem } : { ok: true, value };
+}
+
+export function checkProofUrl(input: unknown): Checked {
+  if (input == null || (typeof input === "string" && input.trim() === "")) return { ok: true, value: "" };
+  const bad = { ok: false, message: "Use a full link that starts with https://" } as const;
+  if (typeof input !== "string" || !URL.canParse(input.trim())) return bad;
+  const url = new URL(input.trim());
+  if (url.protocol !== "https:" || url.username || url.password || url.href.length > 500) return bad;
+  return { ok: true, value: url.href };
 }

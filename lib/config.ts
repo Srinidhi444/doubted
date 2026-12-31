@@ -9,6 +9,7 @@ export const REVEAL_LABEL = "31 Dec 2027";
 export const GOAL_MIN = 3;
 export const GOAL_MAX = 100;
 export const NAME_MAX = 30;
+export const NOTE_MAX = 280;
 export const VOTES_TO_UNLOCK = 5;
 export const MIN_VOTES_FOR_RESULT = 5;
 
@@ -19,5 +20,3 @@ export function siteUrl(): string {
   if (vercel) return `https://${vercel}`;
   return "http://localhost:3000";
 }
-
-export const isRevealed = () => Date.now() >= Date.parse(REVEAL_AT);

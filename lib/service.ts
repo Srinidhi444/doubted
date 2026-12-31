@@ -2,9 +2,9 @@ import type { Db } from "./db-types";
 import { countryName, isCountry } from "./countries";
 import { AppError, isErrorCode } from "./errors";
 import { hashToken, newSlug, newToken } from "./hash";
-import { checkGoal, checkName } from "./moderation";
-import { toResult, type Result } from "./result";
-import { VOTES_TO_UNLOCK } from "./config";
+import { checkGoal, checkName, checkNote, checkProofUrl } from "./moderation";
+import { percent, toResult, type Result, type Stage } from "./result";
+import { MIN_VOTES_FOR_RESULT, VOTES_TO_UNLOCK } from "./config";
 
 /** Who is asking. All values are already hashed. */
 export type Visitor = { visitor: string; ip: string; ownerToken?: string | null };
@@ -29,10 +29,13 @@ type GoalRow = {
   doubt_count: number;
   owner_votes: number;
   unlocked: boolean;
+  stage: Stage;
 };
 
 const GOAL_COLS = `g.id::int as id, g.slug, g.body, g.first_name, g.country, g.is_example, g.status,
-  g.believe_count, g.doubt_count, g.owner_votes, g.unlocked_at is not null as unlocked`;
+  g.believe_count, g.doubt_count, g.owner_votes, g.unlocked_at is not null as unlocked,
+  case when g.confirmed_at is not null then 'done'
+       when now() >= public.reveal_at() then 'over' else 'open' end as stage`;
 
 const toCard = (g: GoalRow): Card => ({
   slug: g.slug,
@@ -119,15 +122,30 @@ async function findOwnGoal(db: Db, who: Visitor): Promise<GoalRow | null> {
   return row ?? null;
 }
 
-export type OwnGoal = Card & { hidden: boolean; unlocked: boolean; result: Result | null };
+export type OwnGoal = Card & {
+  hidden: boolean;
+  unlocked: boolean;
+  result: Result | null;
+  stage: Stage;
+  /** What happened to the latest confirmation link. */
+  confirmation: "none" | "waiting" | "declined" | "confirmed";
+};
 
 /** The owner's goal. The result stays null until they have unlocked it. */
 export async function getOwnGoal(db: Db, who: Visitor): Promise<OwnGoal | null> {
   const g = await findOwnGoal(db, who);
   if (!g) return null;
   const unlocked = g.unlocked || (await refreshUnlock(db, g.id, who.visitor));
+  const [last] = await db.query<{ confirmed: boolean | null }>(
+    "select confirmed from public.confirmations where goal_id = $1 order by id desc limit 1",
+    [g.id],
+  );
   return {
     ...toCard(g),
+    stage: g.stage,
+    confirmation: !last ? "none"
+      : last.confirmed === null ? "waiting"
+      : last.confirmed ? "confirmed" : "declined",
     hidden: g.status === "hidden",
     unlocked,
     result: unlocked ? toResult(g.believe_count, g.doubt_count) : null,
@@ -170,12 +188,13 @@ export async function getQueue(db: Db, who: Visitor): Promise<Queue> {
 
 export type PublicGoal = Card & {
   viewer: "owner" | "voted" | "new";
+  stage: Stage;
   /** Null while this visitor can still vote, so the page never leaks it. */
   result: Result | null;
 };
 
 export async function getPublicGoal(
-  db: Db, who: Visitor, slug: string, votingClosed = false,
+  db: Db, who: Visitor, slug: string,
 ): Promise<PublicGoal | null> {
   const [g] = await db.query<GoalRow & { is_owner: boolean; has_voted: boolean }>(
     `select ${GOAL_COLS},
@@ -188,8 +207,8 @@ export async function getPublicGoal(
   );
   if (!g) return null;
   const viewer = g.is_owner ? "owner" : g.has_voted ? "voted" : "new";
-  const show = viewer === "voted" || (viewer === "new" && votingClosed);
-  return { ...toCard(g), viewer, result: show ? toResult(g.believe_count, g.doubt_count) : null };
+  const show = viewer === "voted" || (viewer === "new" && g.stage !== "open");
+  return { ...toCard(g), viewer, stage: g.stage, result: show ? toResult(g.believe_count, g.doubt_count) : null };
 }
 
 /** For the share image and link previews, which are public by design. */
@@ -198,7 +217,7 @@ export async function getShareGoal(db: Db, slug: string) {
     `select ${GOAL_COLS} from public.goals g where g.slug = $1 and g.status = 'live'`,
     [slug],
   );
-  return g ? { ...toCard(g), result: toResult(g.believe_count, g.doubt_count) } : null;
+  return g ? { ...toCard(g), stage: g.stage, result: toResult(g.believe_count, g.doubt_count) } : null;
 }
 
 export async function claimGoal(db: Db, who: Visitor, token: unknown): Promise<string> {
@@ -224,4 +243,109 @@ export async function countriesByGoals(db: Db, limit = 20) {
      group by country order by goals desc, country limit $1`,
     [limit],
   );
+}
+
+export async function isRevealed(db: Db): Promise<boolean> {
+  const [row] = await db.query<{ yes: boolean }>("select now() >= public.reveal_at() as yes");
+  return row!.yes;
+}
+
+// ---------------------------------------------------------------- confirming
+
+/** Creates a single-use link for someone the owner trusts. Returns its secret. */
+export async function requestConfirmation(
+  db: Db, who: Visitor, input: { note?: unknown; url?: unknown },
+): Promise<string> {
+  const own = await findOwnGoal(db, who);
+  if (!own) throw new AppError("no_goal");
+  const note = checkNote(input.note);
+  if (!note.ok) throw new AppError("bad_request", note.message);
+  const url = checkProofUrl(input.url);
+  if (!url.ok) throw new AppError("bad_request", url.message);
+  await rateLimit(db, `ask:${who.ip}`, 20, 3600);
+  const token = newToken();
+  await guarded(() =>
+    db.query("select public.request_confirmation($1, $2, $3, $4)", [
+      own.id, hashToken(token), note.value || null, url.value || null,
+    ]),
+  );
+  return token;
+}
+
+const tokenHash = (token: unknown) => {
+  if (typeof token !== "string" || token.length > 100) throw new AppError("bad_link");
+  return hashToken(token);
+};
+
+export type ConfirmationRequest = { goal: Card; note: string | null; url: string | null };
+
+/** Looking doesn't use the link up. Only answering does. */
+export async function viewConfirmation(db: Db, who: Visitor, token: unknown): Promise<ConfirmationRequest> {
+  const hash = tokenHash(token);
+  await rateLimit(db, `confirm:${who.ip}`, 60, 600);
+  const [row] = await db.query<GoalRow & { note: string | null; url: string | null; used: boolean }>(
+    `select ${GOAL_COLS}, c.note, c.url, c.confirmed is not null as used
+     from public.confirmations c join public.goals g on g.id = c.goal_id
+     where c.token_hash = $1`,
+    [hash],
+  );
+  if (!row) throw new AppError("bad_link");
+  if (row.used) throw new AppError("link_used");
+  if (row.status !== "live") throw new AppError("goal_unavailable");
+  return { goal: toCard(row), note: row.note, url: row.url };
+}
+
+export async function answerConfirmation(db: Db, who: Visitor, token: unknown, confirmed: unknown) {
+  if (typeof confirmed !== "boolean") throw new AppError("bad_request");
+  const hash = tokenHash(token);
+  await rateLimit(db, `confirm:${who.ip}`, 60, 600);
+  await guarded(() =>
+    db.query("select public.answer_confirmation($1, $2, $3, $4)", [
+      hash, who.visitor, who.ownerToken ? hashToken(who.ownerToken) : null, confirmed,
+    ]),
+  );
+}
+
+// ---------------------------------------------------------------- statistics
+// Every query here leaves out example and hidden goals.
+
+export type RankedGoal = Card & { doubtPct: number; total: number; done: boolean };
+
+async function rankByDoubt(db: Db, where: string, limit: number): Promise<RankedGoal[]> {
+  const rows = await db.query<GoalRow>(
+    `select ${GOAL_COLS} from public.goals g
+     where g.status = 'live' and not g.is_example
+       and g.believe_count + g.doubt_count >= $1 and ${where}
+     order by g.doubt_count::float8 / (g.believe_count + g.doubt_count) desc,
+       g.believe_count + g.doubt_count desc, g.id
+     limit $2`,
+    [MIN_VOTES_FOR_RESULT, limit],
+  );
+  return rows.map((g) => ({
+    ...toCard(g),
+    total: g.believe_count + g.doubt_count,
+    doubtPct: percent(g.doubt_count, g.believe_count + g.doubt_count),
+    done: g.stage === "done",
+  }));
+}
+
+export const mostDoubted = (db: Db, limit = 10) => rankByDoubt(db, "g.doubt_count > 0", limit);
+
+/** Finished goals that most voters had doubted. */
+export const biggestUpsets = (db: Db, limit = 10) =>
+  rankByDoubt(db, "g.confirmed_at is not null and g.doubt_count > g.believe_count", limit);
+
+export type RevealStats = { goals: number; finished: number; votes: number; rightPct: number | null };
+
+/** A voter was right to believe in a confirmed goal, or to doubt any other. */
+export async function revealStats(db: Db): Promise<RevealStats> {
+  const [r] = await db.query<{ goals: number; finished: number; votes: number; right: number }>(
+    `select count(*)::int as goals,
+       (count(*) filter (where confirmed_at is not null))::int as finished,
+       coalesce(sum(believe_count + doubt_count), 0)::int as votes,
+       coalesce(sum(case when confirmed_at is not null then believe_count else doubt_count end), 0)::int as "right"
+     from public.goals where status = 'live' and not is_example`,
+  );
+  const { goals, finished, votes, right } = r!;
+  return { goals, finished, votes, rightPct: votes === 0 ? null : percent(right, votes) };
 }
