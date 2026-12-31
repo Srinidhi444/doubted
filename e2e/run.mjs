@@ -11,10 +11,10 @@ const adminUrl = process.env.E2E_DATABASE_URL;
 if (!adminUrl) throw new Error("Set E2E_DATABASE_URL to a Postgres server where databases can be created");
 const PORT = process.env.E2E_PORT ?? "3107";
 const BASE = `http://localhost:${PORT}`;
-const SHOTS = "e2e/shots";
+const SHOTS = process.env.E2E_SHOTS ?? "e2e/shots";
 mkdirSync(SHOTS, { recursive: true });
 
-const name = `e2e_${Date.now()}`;
+const name = `e2e_${Date.now()}_${PORT}`;
 const admin = postgres(adminUrl, { max: 1 });
 await admin.unsafe(`create database ${name}`);
 const url = new URL(adminUrl);
@@ -33,11 +33,13 @@ let ip = 1;
 
 async function newPage(options = {}) {
   const context = await browser.newContext({
+    // Normal steps take well under a second, so fail fast.
     viewport: { width: 360, height: 740 }, hasTouch: true, deviceScaleFactor: 2,
     extraHTTPHeaders: { "x-forwarded-for": `10.0.0.${ip++}` }, ...options,
   });
   await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: BASE });
   const page = await context.newPage();
+  page.setDefaultTimeout(10_000);
   page.on("pageerror", (e) => problems.push(`page error: ${e.message}`));
   page.on("console", (m) => {
     if (m.type() === "error" && !/status of 4\d\d|ERR_FAILED/.test(m.text())) problems.push(`console: ${m.text()}`);
@@ -52,7 +54,7 @@ async function shot(page, label) {
 }
 async function call(path, body, method = "POST") {
   const res = await fetch(BASE + path, {
-    method, body: body && JSON.stringify(body),
+    signal: AbortSignal.timeout(10_000), method, body: body && JSON.stringify(body),
     headers: { origin: BASE, "x-forwarded-for": `10.1.${ip >> 8}.${ip++ & 255}`, "content-type": "application/json" },
   });
   return { status: res.status, body: await res.json(), cookies: res.headers.getSetCookie() };
@@ -65,6 +67,12 @@ async function postGoal(page, goal, country = "IN") {
   await page.getByRole("button", { name: "Let strangers decide" }).click();
   await page.waitForURL("**/vote");
 }
+
+// The whole run takes about 20 seconds. Closing the browser makes a stuck step fail.
+const watchdog = setTimeout(() => {
+  problems.push("stopped after 75 seconds");
+  void browser.close();
+}, 75_000);
 
 const ctx = { BASE, sql, newPage, shot, call, postGoal, assert, step: (s) => console.log(`ok  ${s}`), writeFileSync, SHOTS };
 try {
@@ -81,6 +89,7 @@ try {
   console.error(error, problems);
   process.exitCode = 1;
 } finally {
+  clearTimeout(watchdog);
   await browser.close();
   server.kill();
   if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(server.pid), "/t", "/f"], { stdio: "ignore" });

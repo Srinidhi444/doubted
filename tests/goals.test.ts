@@ -101,7 +101,7 @@ describe("the database", () => {
        from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
          and c.relname <> 'local_migrations'`,
     );
-    expect(tables.length).toBeGreaterThanOrEqual(5);
+    expect(tables.length).toBeGreaterThanOrEqual(6);
     for (const t of tables) expect(t, t.name).toMatchObject({ rls: true, open: false });
     const functions = await db.query<{ name: string }>(
       `select proname as name from pg_proc where pronamespace = 'public'::regnamespace

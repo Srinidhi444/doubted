@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { networkOf } from "@/lib/hash";
 import { checkGoal, checkName } from "@/lib/moderation";
-import { percent, shareLine, toResult } from "@/lib/result";
+import { cardGoal, percent, shareLine, toResult } from "@/lib/result";
 
 describe("goals that should pass", () => {
   it.each([
@@ -53,6 +53,12 @@ describe("the share line", () => {
   it("follows the majority when the percent rounds to 50", () => {
     expect(shareLine(toResult(501, 499))).toMatch(/believe in me/);
   });
+});
+
+it("draws only goals the bundled fonts can spell correctly", () => {
+  for (const ok of ["Run a marathon", "Apprendre à nager", "Прочитать 50 книг", "Học tiếng Anh", "Save ₹1,00,000"]) expect(cardGoal(ok)).toBe(ok);
+  expect(cardGoal("Run 🏃🏽‍♀️ a marathon 🇮🇳")).toBe("Run a marathon");
+  for (const no of ["हर दिन योग", "学习中文", "تعلم السباحة", "Learn योग"]) expect(cardGoal(no)).toBeNull();
 });
 
 it("treats an IPv6 /64 as one network", () => {
