@@ -24,7 +24,7 @@ for (const f of readdirSync("supabase/migrations").sort())
   await sql.unsafe(readFileSync(`supabase/migrations/${f}`, "utf8"));
 
 const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", PORT], {
-  env: { ...process.env, DATABASE_URL: url.href, IP_HASH_SECRET: "e2e".repeat(12), NEXT_PUBLIC_SITE_URL: BASE },
+  env: { ...process.env, DATABASE_URL: "", POSTGRES_URL: `${url.href}?sslmode=require&supa=base-pooler.x`, IP_HASH_SECRET: "e2e".repeat(12), NEXT_PUBLIC_SITE_URL: BASE },
   stdio: ["ignore", "inherit", "inherit"],
 });
 const browser = await chromium.launch({ channel: "chrome" });

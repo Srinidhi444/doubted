@@ -1,16 +1,21 @@
 import "server-only";
 import type { Db } from "./db-types";
 
-// Production uses DATABASE_URL (Supabase). In development, if it isn't set, the
+// Production uses DATABASE_URL, or the POSTGRES_URL that Vercel's Supabase
+// integration sets. In development, if it isn't set, the
 // same migrations run in an embedded Postgres stored in .data/.
 
 async function connect(): Promise<Db> {
-  const url = process.env.DATABASE_URL;
-  if (url) {
+  const raw = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+  if (raw) {
+    const url = new URL(raw);
+    // Integrations append options such as "supa=...", which would otherwise be
+    // sent to Postgres as unknown settings.
+    url.search = "";
     const { default: postgres } = await import("postgres");
-    const host = new URL(url).hostname;
+    const host = url.hostname;
     const local = host === "localhost" || host === "127.0.0.1";
-    const sql = postgres(url, {
+    const sql = postgres(url.href, {
       prepare: false, // Supabase's transaction pooler
       ssl: local ? false : "require",
       max: 5,
@@ -23,7 +28,7 @@ async function connect(): Promise<Db> {
       },
     };
   }
-  if (process.env.NODE_ENV === "production") throw new Error("DATABASE_URL is not set");
+  if (process.env.NODE_ENV === "production") throw new Error("DATABASE_URL or POSTGRES_URL must be set");
   const { openLocalDb } = await import("./local-db");
   return openLocalDb(".data/pg", { seed: true });
 }
