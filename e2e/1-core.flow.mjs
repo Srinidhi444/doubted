@@ -55,7 +55,12 @@ export default async function core({ BASE, sql, newPage, shot, call, postGoal, a
   await swipe(-130);
   await me.getByText("Vote 5 of 5").waitFor();
   await me.getByRole("button", { name: "I doubt it" }).click();
-  await me.getByText("Now, what do strangers think of yours?").waitFor();
+  await me.getByText("Your result is unlocked.").waitFor();
+  const wa = new URL(await me.getByRole("link", { name: "Send to myself on WhatsApp" }).getAttribute("href"));
+  await me.getByRole("button", { name: "Copy private link" }).click();
+  const saved = await me.evaluate(() => navigator.clipboard.readText());
+  assert.match(saved, new RegExp(`^${BASE}/manage#[\\w-]{32}$`));
+  assert.ok(wa.searchParams.get("text").endsWith(saved));
   await shot(me, "07-unlocked");
   const tally = await sql`select count(*) filter (where believes)::int as yes, count(*)::int as n from votes`;
   assert.deepEqual({ ...tally[0] }, { yes: 2, n: 5 });

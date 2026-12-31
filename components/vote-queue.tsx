@@ -6,9 +6,23 @@ import type { Queue } from "@/lib/service";
 import { CopyButton } from "./copy-button";
 import { ErrorNote, Message } from "./message";
 import { ReportButton } from "./report-button";
+import { SaveLink } from "./save-link";
 import { VoteCard } from "./vote-card";
 
-export function VoteQueue({ managePath }: { managePath: string | null }) {
+const SAVE_FIRST =
+  "Before you look, save your private link. It's the only way back to your goal if you change phones or clear your browser.";
+
+function seeResult(manageUrl: string | null) {
+  if (!manageUrl) return <Link href="/me" className="btn btn-solid">See your result</Link>;
+  return (
+    <div className="flex w-full flex-col items-start gap-4">
+      <SaveLink url={manageUrl} prominent />
+      <Link href="/me" className="link">See your result</Link>
+    </div>
+  );
+}
+
+export function VoteQueue({ manageUrl }: { manageUrl: string | null }) {
   const [queue, setQueue] = useState<Queue | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [round, setRound] = useState(0);
@@ -71,8 +85,8 @@ export function VoteQueue({ managePath }: { managePath: string | null }) {
 
   if (queue.hasGoal && queue.unlocked && !wasUnlocked.current) {
     return (
-      <Message title="Now, what do strangers think of yours?" action={<Link href="/me" className="btn btn-solid">See your result</Link>}>
-        You&apos;ve done your part. Your result is unlocked.
+      <Message title="Your result is unlocked." action={seeResult(manageUrl)}>
+        {manageUrl ? SAVE_FIRST : "You've done your part."}
       </Message>
     );
   }
@@ -81,13 +95,10 @@ export function VoteQueue({ managePath }: { managePath: string | null }) {
     return (
       <Message
         title="You’re all caught up."
-        action={
-          <Link href={queue.hasGoal ? "/me" : "/"} className="btn btn-solid">
-            {queue.hasGoal ? "See your result" : "Post your goal"}
-          </Link>
-        }
+        action={queue.hasGoal ? seeResult(manageUrl) : <Link href="/" className="btn btn-solid">Post your goal</Link>}
       >
-        There are no more goals to vote on right now. New ones appear as people post them.
+        <p>There are no more goals to vote on right now. New ones appear as people post them.</p>
+        {queue.hasGoal && manageUrl && <p className="mt-4">{SAVE_FIRST}</p>}
       </Message>
     );
   }
@@ -101,7 +112,7 @@ export function VoteQueue({ managePath }: { managePath: string | null }) {
             ? `Vote ${queue.voted + 1} of ${queue.needed} to unlock your result`
             : "Will they actually do it?"}
         </p>
-        {managePath && <CopyButton path={managePath} label="Save your private link" className="link text-muted" />}
+        {manageUrl && <CopyButton text={manageUrl} label="Save your private link" className="link text-muted" />}
       </div>
       {error && <ErrorNote>{error}</ErrorNote>}
       <VoteCard key={`${card.slug}-${round}`} goal={card} onVote={vote} />

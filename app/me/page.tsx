@@ -5,7 +5,7 @@ import { AskConfirmation } from "@/components/ask-confirmation";
 import { Done } from "@/components/done";
 import { NameSetting } from "@/components/name-setting";
 import { DeleteGoal } from "@/components/delete-goal";
-import { CopyButton } from "@/components/copy-button";
+import { SaveLink } from "@/components/save-link";
 import { Message } from "@/components/message";
 import { ResultView } from "@/components/result";
 import { ShareButtons } from "@/components/share-buttons";
@@ -59,11 +59,11 @@ export default async function MePage() {
         {goal.stage !== "done" && !goal.hidden && <AskConfirmation status={goal.confirmation} />}
         {goal.ownName && <NameSetting name={goal.ownName} hidden={goal.hideName} />}
         {who.ownerToken && (
-          <div className="flex flex-col gap-4 py-6 sm:flex-row sm:items-center sm:justify-between">
-            <p className="max-w-sm text-sm leading-relaxed text-muted">
+          <div className="flex flex-col gap-4 py-6">
+            <p className="text-sm leading-relaxed text-muted">
               Your private link opens this page on any device. Keep it somewhere safe. We can&apos;t recover it.
             </p>
-            <CopyButton path={`/manage#${who.ownerToken}`} label="Copy private link" className="btn btn-quiet shrink-0" />
+            <SaveLink url={`${siteUrl()}/manage#${who.ownerToken}`} />
           </div>
         )}
         <div className="flex flex-wrap items-center justify-between gap-x-6 py-3 text-sm">
