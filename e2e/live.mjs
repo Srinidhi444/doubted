@@ -1,4 +1,5 @@
 // Smoke test for a deployed site. Posts one goal, votes on it, then deletes it.
+// It never votes on anyone else's goal.
 //   node e2e/live.mjs https://your-site
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
@@ -19,18 +20,22 @@ try {
   console.log("country guessed:", await me.getByLabel("Country").inputValue());
   await me.getByLabel("First name").fill("Tester");
   await me.getByLabel("Country").selectOption("IN");
-  await me.getByRole("button", { name: "Let strangers decide" }).click();
-  await me.waitForURL("**/vote");
+  await me.getByRole("switch", { name: "Hide my name" }).check();
+  const [res] = await Promise.all([
+    me.waitForResponse((r) => r.url().endsWith("/api/goals")),
+    me.getByRole("button", { name: "Let strangers decide" }).click(),
+  ]);
+  assert.equal(res.status(), 200, await res.text());
   posted = true;
-  await me.getByText(/Vote 1 of|See your result|Now, what do/).first().waitFor();
+  const url = `${BASE}/g/${(await res.json()).slug}`;
+  await me.waitForURL("**/vote");
   console.log("ok  posted");
-  // Unlock only happens here when there are no other goals to vote on.
-  await me.goto(`${BASE}/me`);
-  assert.match(me.url(), /\/me$/, "other goals exist, so the result is still locked");
-  await me.getByText("Strangers are still deciding").waitFor();
-  const x = await me.getByRole("link", { name: "Share on X" }).getAttribute("href");
-  const url = new URL(x).searchParams.get("url");
-  assert.ok(url.startsWith(`${BASE}/g/`), `share link is ${url}`);
+  for (const page of ["/goals", `/g/${url.split("/").pop()}`]) {
+    const html = await (await fetch(BASE + page)).text();
+    assert.ok(html.includes("Check that this site works") && html.includes("Anonymous"), page);
+    assert.ok(!html.includes("Tester"), `hidden name in ${page}`);
+  }
+  console.log("ok  listed on /goals, with the name hidden");
   const guest = await open();
   await guest.goto(url);
   const og = await guest.locator('meta[property="og:image"]').getAttribute("content");
