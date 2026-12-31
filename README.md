@@ -59,4 +59,6 @@ npm run build && E2E_DATABASE_URL=postgres://... npm run e2e
 - **Statistics:** "Most doubted" and "Biggest upsets" need at least 5 votes, and an upset needs most voters to have doubted it. At the reveal, a vote was right if it backed a confirmed goal or doubted any other. Late confirmations still count, so those numbers can move after 31 Dec 2027.
 - **The reveal date** is `reveal_at()` in the database and `REVEAL_AT` in `lib/config.ts`. Change both together; a test checks they match.
 - **The share card** prints goals in Latin, Vietnamese and Cyrillic letters. Its image library can't shape scripts such as Devanagari or Arabic correctly, so those cards say "My goal for 2027" and the link preview's text carries the goal.
+- **Hidden names** are replaced with "Anonymous" in one function, `toCard` in `lib/service.ts`, before a goal reaches any page, image or response. Only the owner's own page reads the real name.
+- **Percents:** lists leave a goal's percent out of the response until that visitor has voted on it or voting has closed. The share image is the exception: showing the percent is its purpose, and it's the same file for everyone.
 - **The text filter** (`lib/moderation.ts`) is a word and pattern list, strongest in English. The report button covers the rest.
