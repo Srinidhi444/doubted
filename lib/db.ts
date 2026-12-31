@@ -1,4 +1,5 @@
 import "server-only";
+import { attachDatabasePool } from "@vercel/functions";
 import type { Db } from "./db-types";
 
 // Production uses DATABASE_URL, or the POSTGRES_URL that Vercel's Supabase
@@ -19,9 +20,12 @@ async function connect(): Promise<Db> {
       prepare: false, // Supabase's transaction pooler
       ssl: local ? false : "require",
       max: 5,
-      idle_timeout: 20,
+      idle_timeout: 10,
       connect_timeout: 10,
     });
+    // Vercel freezes idle functions, which would leave dead connections for the
+    // next visitor to wait on. This keeps one awake just long enough to close them.
+    attachDatabasePool(sql);
     return {
       async query<T>(text: string, params: unknown[] = []) {
         return (await sql.unsafe(text, params as never[])) as unknown as T[];

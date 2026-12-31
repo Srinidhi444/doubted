@@ -1,6 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api, ApiError, errorText } from "@/lib/client";
 import { GOAL_MAX, NAME_MAX } from "@/lib/config";
 import { Switch } from "./switch";
@@ -17,6 +17,9 @@ export function GoalForm({
   const [hideName, setHideName] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Lets the voting screen appear the moment the goal is posted.
+  useEffect(() => router.prefetch("/vote"), [router]);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();

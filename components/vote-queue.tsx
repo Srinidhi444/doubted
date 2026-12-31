@@ -7,6 +7,7 @@ import { CopyButton } from "./copy-button";
 import { ErrorNote, Message } from "./message";
 import { ReportButton } from "./report-button";
 import { SaveLink } from "./save-link";
+import { VoteSkeleton } from "./vote-skeleton";
 import { VoteCard } from "./vote-card";
 
 const SAVE_FIRST =
@@ -22,12 +23,17 @@ function seeResult(manageUrl: string | null) {
   );
 }
 
-export function VoteQueue({ manageUrl }: { manageUrl: string | null }) {
-  const [queue, setQueue] = useState<Queue | null>(null);
+export function VoteQueue({
+  initial, manageUrl,
+}: {
+  initial: Queue | null;
+  manageUrl: string | null;
+}) {
+  const [queue, setQueue] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   const [round, setRound] = useState(0);
   // Whether the result was already unlocked when this visit began.
-  const wasUnlocked = useRef<boolean | null>(null);
+  const wasUnlocked = useRef<boolean | null>(initial?.unlocked ?? null);
 
   const load = useCallback(async () => {
     setError(null);
@@ -40,8 +46,8 @@ export function VoteQueue({ manageUrl }: { manageUrl: string | null }) {
     }
   }, []);
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (!initial) void load();
+  }, [initial, load]);
 
   async function vote(believes: boolean) {
     const card = queue!.cards[0]!;
@@ -70,17 +76,7 @@ export function VoteQueue({ manageUrl }: { manageUrl: string | null }) {
         </Message>
       );
     }
-    return (
-      <div role="status" className="wait focus-column flex flex-1 flex-col gap-5">
-        <span className="sr-only">Loading goals</span>
-        <div className="h-5 w-40 rounded-sm bg-line" />
-        <div className="min-h-72 flex-1 rounded-lg border border-line bg-white sm:max-h-96" />
-        <div className="grid grid-cols-2 gap-3">
-          <div className="h-14 rounded-md bg-line" />
-          <div className="h-14 rounded-md bg-line" />
-        </div>
-      </div>
-    );
+    return <VoteSkeleton />;
   }
 
   if (queue.hasGoal && queue.unlocked && !wasUnlocked.current) {

@@ -145,9 +145,12 @@ export default async function core({ BASE, sql, newPage, shot, call, postGoal, a
   step("three reports hide a goal");
 
   const offline = await newPage();
-  await offline.route("**/api/queue", (r) => r.abort());
   await offline.goto(`${BASE}/vote`);
-  await offline.getByText("We couldn’t load any goals.").waitFor();
+  await offline.route("**/api/**", (r) => r.abort());
+  const waiting = await offline.locator("article h1").innerText();
+  await offline.getByRole("button", { name: "Will do it" }).click();
+  await offline.getByText("You seem to be offline.").waitFor();
+  assert.equal(await offline.locator("article h1").innerText(), waiting); // the card comes back
   await shot(offline, "19-vote-error");
 
   await me.goto(`${BASE}/me`);
