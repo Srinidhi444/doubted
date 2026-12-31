@@ -6,6 +6,7 @@ import { Message } from "@/components/message";
 import { RankedGoals } from "@/components/ranked-goals";
 import { REVEAL_AT, REVEAL_LABEL } from "@/lib/config";
 import { getDb } from "@/lib/db";
+import { readVisitor } from "@/lib/http";
 import { biggestUpsets, isRevealed, revealStats } from "@/lib/service";
 
 export const metadata: Metadata = { title: "The reveal" };
@@ -23,7 +24,7 @@ export default async function RevealPage() {
       </div>
     );
   }
-  const [stats, upsets] = await Promise.all([revealStats(db), biggestUpsets(db)]);
+  const [stats, upsets] = await Promise.all([revealStats(db), biggestUpsets(db, await readVisitor())]);
   if (stats.goals === 0) return <Message title="No goals were posted this year." />;
   const n = (x: number) => x.toLocaleString("en");
   return (

@@ -37,7 +37,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Link href="/" className="inline-flex min-h-11 items-center font-serif text-2xl">
             {APP_NAME}
           </Link>
-          <nav className="flex gap-5 text-sm">
+          <nav className="flex gap-4 text-sm sm:gap-5">
+            <Link href="/goals" className="inline-flex min-h-11 items-center hover:underline">
+              Goals
+            </Link>
             <Link href="/reveal" className="inline-flex min-h-11 items-center hover:underline">
               Reveal
             </Link>

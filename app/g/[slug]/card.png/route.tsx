@@ -19,9 +19,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   // With a percent, each sentence gets its own line, so the date never splits.
   const sentences = (pct ? rest!.split(/(?<=\.) /) : [rest!]).map((s) => s.replaceAll("'", "’"));
   const body = cardGoal(goal.body);
+  const name = cardGoal(goal.name);
   const length = body?.length ?? 0;
   const headers: Record<string, string> = {
-    "Cache-Control": "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
+    "Cache-Control": "public, max-age=0, s-maxage=60",
   };
   if (new URL(req.url).searchParams.has("download"))
     headers["Content-Disposition"] = `attachment; filename="${APP_NAME.toLowerCase()}-${goal.slug}.png"`;
@@ -38,9 +39,12 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
         <div style={{ display: "flex", fontSize: length > 60 ? 52 : 64, lineHeight: 1.1, maxHeight: 230, overflow: "hidden", textWrap: "balance" }}>
           {body ? `“${body}”` : "My goal for 2027"}
         </div>
+        <div style={{ display: "flex", fontFamily: "Sans", fontSize: 26, color: "#66625B" }}>
+          {name ? `${name}, ${goal.country}` : goal.country}
+        </div>
         <div style={{ display: "flex", alignItems: "flex-end", gap: 36 }}>
           {pct && (
-            <div style={{ display: "flex", fontSize: 250, lineHeight: 0.8, color: "#E5482D", letterSpacing: -6 }}>
+            <div style={{ display: "flex", fontSize: length > 60 ? 210 : 250, lineHeight: 0.8, color: "#E5482D", letterSpacing: -6 }}>
               {pct}
             </div>
           )}

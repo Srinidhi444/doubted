@@ -8,7 +8,7 @@ const EXIT_MS = 260;
 
 /**
  * One goal and two choices. Tap a button, swipe the card, or press an arrow
- * key: left is "No chance", right is "Will do it".
+ * key: left is "I doubt it", right is "Will do it".
  */
 export function VoteCard({
   goal, onVote, disabled = false,
@@ -83,11 +83,11 @@ export function VoteCard({
         <Byline goal={goal} />
         <h1 className="goal my-auto text-4xl leading-[1.1] sm:text-5xl">{goal.body}</h1>
         <p aria-hidden className="min-h-5 text-sm font-medium">
-          {leaning === null ? "" : leaning ? "Will do it" : "No chance"}
+          {leaning === null ? "" : leaning ? "Will do it" : "I doubt it"}
         </p>
       </article>
       <div className="grid grid-cols-2 gap-3">
-        <button className="btn" disabled={locked} onClick={() => vote(false)}>No chance</button>
+        <button className="btn" disabled={locked} onClick={() => vote(false)}>I doubt it</button>
         <button className="btn" disabled={locked} onClick={() => vote(true)}>Will do it</button>
       </div>
       <p className="hidden text-center text-sm text-muted sm:block [@media(hover:none)]:hidden">

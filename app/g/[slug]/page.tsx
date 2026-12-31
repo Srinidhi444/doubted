@@ -18,11 +18,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const goal = await load(slug);
   if (!goal) return { title: "Goal not found", robots: { index: false } };
   const title = `“${goal.body}”`;
-  const description = goal.stage === "open" ? "Will they actually do it? You decide." : "See what strangers thought.";
+  const byline = `${goal.name}, ${goal.country}.`;
+  const question = goal.stage === "open" ? "Will they actually do it? You decide." : "See what strangers thought.";
+  const description = `${byline} ${question}`;
   // The version changes every ten minutes so link previews pick up new votes.
   const image = {
     url: `/g/${slug}/card.png?v=${Math.floor(Date.now() / 600_000)}`,
-    width: 1200, height: 630, alt: `${title} ${description}`,
+    width: 1200, height: 630, alt: `${title} ${byline} ${question}`,
   };
   return {
     title, description,

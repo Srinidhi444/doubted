@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api, ApiError, errorText } from "@/lib/client";
 import { GOAL_MAX, NAME_MAX } from "@/lib/config";
+import { Switch } from "./switch";
 import { ErrorNote } from "./message";
 
 export function GoalForm({
@@ -13,6 +14,7 @@ export function GoalForm({
 }) {
   const router = useRouter();
   const [goal, setGoal] = useState("");
+  const [hideName, setHideName] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -21,12 +23,13 @@ export function GoalForm({
     if (busy) return;
     const form = new FormData(e.currentTarget);
     if (!goal.trim()) return setError("Write a goal first.");
+    if (!String(form.get("firstName")).trim()) return setError("Add your first name or a nickname.");
     if (!form.get("country")) return setError("Choose your country.");
     setBusy(true);
     setError(null);
     try {
       await api("/api/goals", "POST", {
-        goal, firstName: form.get("firstName"), country: form.get("country"),
+        goal, firstName: form.get("firstName"), hideName, country: form.get("country"),
       });
       router.push("/vote");
     } catch (err) {
@@ -63,7 +66,7 @@ export function GoalForm({
       </div>
       <div className="grid gap-7 sm:grid-cols-2">
         <div>
-          <label htmlFor="firstName" className="text-sm text-muted">First name (optional)</label>
+          <label htmlFor="firstName" className="text-sm text-muted">First name or nickname</label>
           <input id="firstName" name="firstName" maxLength={NAME_MAX} autoComplete="given-name" className="field" />
         </div>
         <div>
@@ -74,12 +77,13 @@ export function GoalForm({
           </select>
         </div>
       </div>
+      <Switch label="Hide my name" note="Your goal is still public." checked={hideName} onChange={setHideName} />
       {error && <ErrorNote id="form-error">{error}</ErrorNote>}
       <div className="flex flex-col gap-3">
         <button className="btn btn-solid w-full sm:w-auto sm:self-start" disabled={busy}>
           {busy ? "Posting" : "Let strangers decide"}
         </button>
-        <p className="text-sm text-muted">Your goal, name and country will be public.</p>
+        <p className="text-sm text-muted">{hideName ? "Your goal and country will be public." : "Your goal, name and country will be public."}</p>
       </div>
     </form>
   );

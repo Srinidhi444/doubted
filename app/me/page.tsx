@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AskConfirmation } from "@/components/ask-confirmation";
 import { Done } from "@/components/done";
+import { NameSetting } from "@/components/name-setting";
 import { DeleteGoal } from "@/components/delete-goal";
 import { CopyButton } from "@/components/copy-button";
 import { Message } from "@/components/message";
@@ -29,7 +30,7 @@ export default async function MePage() {
   if (!goal.unlocked || !goal.result) redirect("/vote");
 
   const line = shareLine(goal.result, goal.stage);
-  const card = `/g/${goal.slug}/card.png?v=${goal.result.total}-${goal.stage}`;
+  const card = `/g/${goal.slug}/card.png?v=${goal.result.total}-${goal.stage}-${goal.hideName ? "a" : "n"}`;
   return (
     <div className="rise flex flex-col gap-12">
       <div className="flex flex-col gap-3">
@@ -56,6 +57,7 @@ export default async function MePage() {
 
       <section aria-label="Your goal" className="divide-y divide-line border-y border-line">
         {goal.stage !== "done" && !goal.hidden && <AskConfirmation status={goal.confirmation} />}
+        {goal.ownName && <NameSetting name={goal.ownName} hidden={goal.hideName} />}
         {who.ownerToken && (
           <div className="flex flex-col gap-4 py-6 sm:flex-row sm:items-center sm:justify-between">
             <p className="max-w-sm text-sm leading-relaxed text-muted">

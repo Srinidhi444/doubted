@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { api, errorText } from "@/lib/client";
+import { ANONYMOUS } from "@/lib/config";
 import type { ConfirmationRequest } from "@/lib/service";
 import { Byline } from "./goal-byline";
 import { ErrorNote, Message } from "./message";
@@ -36,7 +37,7 @@ export function Confirm() {
   const post = <Link href="/" className="btn btn-solid">Post your goal</Link>;
   if (fatal) return <Message title="We couldn’t open that link." action={post}>{fatal}</Message>;
   if (!request) return <p role="status" className="wait my-auto font-serif text-4xl">Finding the goal</p>;
-  const name = request.goal.firstName ?? "They";
+  const name = request.goal.name === ANONYMOUS ? "Someone you know" : request.goal.name;
   if (answer !== null) {
     return (
       <Message title={answer ? "It’s official. Done." : "Thanks for being honest."} action={post}>

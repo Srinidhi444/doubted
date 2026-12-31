@@ -5,6 +5,7 @@ import { RankedGoals } from "@/components/ranked-goals";
 import { MIN_VOTES_FOR_RESULT } from "@/lib/config";
 import { countryName } from "@/lib/countries";
 import { getDb } from "@/lib/db";
+import { readVisitor } from "@/lib/http";
 import { biggestUpsets, countriesByGoals, mostDoubted } from "@/lib/service";
 
 export const metadata: Metadata = { title: "Leaderboard" };
@@ -23,9 +24,10 @@ const Empty = ({ children }: { children: React.ReactNode }) => (
 );
 
 export default async function LeaderboardPage() {
+  const who = await readVisitor();
   const db = await getDb();
   const [doubted, upsets, countries] = await Promise.all([
-    mostDoubted(db), biggestUpsets(db), countriesByGoals(db),
+    mostDoubted(db, who), biggestUpsets(db, who), countriesByGoals(db),
   ]);
   if (countries.length === 0) {
     return (

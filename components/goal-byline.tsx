@@ -7,8 +7,7 @@ export function Byline({ goal }: { goal: Card }) {
         <span className="rounded-sm border border-muted px-1.5 py-0.5 text-xs text-ink">Example</span>
       )}
       <span>
-        {goal.firstName ? `${goal.firstName}, ` : ""}
-        {goal.country}
+        {goal.name}, {goal.country}
       </span>
     </span>
   );
