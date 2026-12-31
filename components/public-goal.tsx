@@ -5,6 +5,7 @@ import { useState } from "react";
 import { api, ApiError, errorText } from "@/lib/client";
 import type { Result } from "@/lib/result";
 import type { PublicGoal } from "@/lib/service";
+import { Done } from "./done";
 import { Byline } from "./goal-byline";
 import { ErrorNote } from "./message";
 import { ReportButton } from "./report-button";
@@ -56,10 +57,15 @@ export function PublicGoalView({ goal }: { goal: PublicGoal }) {
     <div className="rise my-auto flex flex-col gap-10">
       <div className="flex flex-col gap-3 border-b border-line pb-8">
         <Byline goal={goal} />
+        {goal.stage === "done" && <Done />}
         <p className="goal text-3xl leading-tight sm:text-4xl">{goal.body}</p>
       </div>
-      <ResultView result={result} about="this" />
-      <Link href="/" className="btn btn-solid sm:self-start">Post your goal</Link>
+      <ResultView result={result} about="this" stage={goal.stage} />
+      {goal.stage === "over" ? (
+        <Link href="/reveal" className="btn btn-solid sm:self-start">See who was right</Link>
+      ) : (
+        <Link href="/" className="btn btn-solid sm:self-start">Post your goal</Link>
+      )}
       {!goal.isExample && <ReportButton slug={goal.slug} />}
     </div>
   );

@@ -3,7 +3,7 @@ import path from "node:path";
 import { ImageResponse } from "next/og";
 import { APP_NAME, siteUrl } from "@/lib/config";
 import { getDb } from "@/lib/db";
-import { shareLine } from "@/lib/result";
+import { cardGoal, shareLine } from "@/lib/result";
 import { getShareGoal } from "@/lib/service";
 
 const font = (file: string) => readFile(path.join(process.cwd(), "assets", file));
@@ -14,11 +14,12 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   if (!goal) return new Response("Not found", { status: 404 });
   const [serif, sans] = await fonts;
 
-  const line = shareLine(goal.result);
+  const line = shareLine(goal.result, goal.stage);
   const [, pct, rest] = line.match(/^(\d+%) (.*)$/) ?? [null, null, line];
   // With a percent, each sentence gets its own line, so the date never splits.
-  const sentences = (pct ? rest!.split(/(?<=\.) /) : [rest!]).map((s) => s.replace("'", "’"));
-  const length = [...goal.body].length;
+  const sentences = (pct ? rest!.split(/(?<=\.) /) : [rest!]).map((s) => s.replaceAll("'", "’"));
+  const body = cardGoal(goal.body);
+  const length = body?.length ?? 0;
   const headers: Record<string, string> = {
     "Cache-Control": "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
   };
@@ -31,11 +32,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
         style={{
           width: "100%", height: "100%", display: "flex", flexDirection: "column",
           justifyContent: "space-between", padding: "60px 72px", background: "#FAF8F4",
-          color: "#1A1A1A", fontFamily: "Serif",
+          color: "#1A1A1A", fontFamily: "Serif, Sans",
         }}
       >
         <div style={{ display: "flex", fontSize: length > 60 ? 52 : 64, lineHeight: 1.1, maxHeight: 230, overflow: "hidden", textWrap: "balance" }}>
-          {`“${goal.body}”`}
+          {body ? `“${body}”` : "My goal for 2027"}
         </div>
         <div style={{ display: "flex", alignItems: "flex-end", gap: 36 }}>
           {pct && (

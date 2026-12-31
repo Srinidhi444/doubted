@@ -1,15 +1,32 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Message } from "@/components/message";
+import { RankedGoals } from "@/components/ranked-goals";
+import { MIN_VOTES_FOR_RESULT } from "@/lib/config";
 import { countryName } from "@/lib/countries";
 import { getDb } from "@/lib/db";
-import { countriesByGoals } from "@/lib/service";
+import { biggestUpsets, countriesByGoals, mostDoubted } from "@/lib/service";
 
 export const metadata: Metadata = { title: "Leaderboard" };
 export const dynamic = "force-dynamic";
 
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="flex flex-col gap-6">
+      <h2 className="font-serif text-4xl leading-tight sm:text-5xl">{title}</h2>
+      {children}
+    </section>
+  );
+}
+const Empty = ({ children }: { children: React.ReactNode }) => (
+  <p className="border-y border-line py-6 leading-relaxed text-muted">{children}</p>
+);
+
 export default async function LeaderboardPage() {
-  const countries = await countriesByGoals(await getDb());
+  const db = await getDb();
+  const [doubted, upsets, countries] = await Promise.all([
+    mostDoubted(db), biggestUpsets(db), countriesByGoals(db),
+  ]);
   if (countries.length === 0) {
     return (
       <Message title="Nobody’s on the board yet." action={<Link href="/" className="btn btn-solid">Post your goal</Link>}>
@@ -18,17 +35,29 @@ export default async function LeaderboardPage() {
     );
   }
   return (
-    <div className="rise flex flex-col gap-10">
-      <h1 className="font-serif text-5xl leading-tight sm:text-6xl">Countries by goals posted</h1>
-      <ol className="border-t border-line">
-        {countries.map((c, i) => (
-          <li key={c.country} className="flex items-baseline gap-4 border-b border-line py-4">
-            <span className="w-7 text-sm tabular-nums text-muted">{i + 1}</span>
-            <span className="flex-1 font-serif text-2xl">{countryName(c.country)}</span>
-            <span className="tabular-nums">{c.goals.toLocaleString("en")}</span>
-          </li>
-        ))}
-      </ol>
+    <div className="rise flex flex-col gap-20">
+      <h1 className="sr-only">Leaderboard</h1>
+      <Section title="Most doubted">
+        {doubted.length > 0 ? <RankedGoals goals={doubted} showDone /> : (
+          <Empty>No goal has {MIN_VOTES_FOR_RESULT} votes yet. <Link href="/vote" className="link text-ink">Cast one</Link></Empty>
+        )}
+      </Section>
+      <Section title="Biggest upsets">
+        {upsets.length > 0 ? <RankedGoals goals={upsets} /> : (
+          <Empty>Nobody has proved the doubters wrong yet.</Empty>
+        )}
+      </Section>
+      <Section title="Countries by goals posted">
+        <ol className="border-t border-line">
+          {countries.map((c, i) => (
+            <li key={c.country} className="flex items-baseline gap-4 border-b border-line py-4">
+              <span className="w-7 text-sm tabular-nums text-muted">{i + 1}</span>
+              <span className="flex-1 font-serif text-2xl">{countryName(c.country)}</span>
+              <span className="tabular-nums">{c.goals.toLocaleString("en")}</span>
+            </li>
+          ))}
+        </ol>
+      </Section>
     </div>
   );
 }

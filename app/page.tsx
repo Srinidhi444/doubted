@@ -3,17 +3,18 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { GoalForm } from "@/components/goal-form";
 import { Message } from "@/components/message";
-import { isRevealed, REVEAL_LABEL } from "@/lib/config";
+import { REVEAL_LABEL } from "@/lib/config";
 import { COUNTRIES, isCountry } from "@/lib/countries";
 import { getDb } from "@/lib/db";
 import { readVisitor } from "@/lib/http";
-import { getOwnGoal } from "@/lib/service";
+import { getOwnGoal, isRevealed } from "@/lib/service";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default async function Home() {
   const who = await readVisitor();
-  const own = await getOwnGoal(await getDb(), who);
+  const db = await getDb();
+  const own = await getOwnGoal(db, who);
   if (own) {
     return (
       <Message
@@ -28,9 +29,9 @@ export default async function Home() {
       </Message>
     );
   }
-  if (isRevealed()) {
+  if (await isRevealed(db)) {
     return (
-      <Message title="The votes are in." action={<Link href="/leaderboard" className="btn btn-solid">See who was right</Link>}>
+      <Message title="The votes are in." action={<Link href="/reveal" className="btn btn-solid">See who was right</Link>}>
         Posting closed on {REVEAL_LABEL}.
       </Message>
     );
