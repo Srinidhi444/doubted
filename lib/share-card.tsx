@@ -81,7 +81,7 @@ export async function renderShareCard(goal: ShareCard, headers: Record<string, s
             <span>{byline}</span>
             <span>{new URL(siteUrl()).host}</span>
           </div>
-          <div style={{ display: "flex", fontSize: length > 60 ? 48 : 60, lineHeight: 1.05, maxHeight: 130, overflow: "hidden", textWrap: "balance" }}>
+          <div style={{ display: "flex", fontSize: length > 60 ? 48 : 60, lineHeight: 1.05, paddingBottom: 14, maxHeight: 146, overflow: "hidden", textWrap: "balance" }}>
             {body ? `“${body}”` : "My goal for 2027"}
           </div>
         </div>
