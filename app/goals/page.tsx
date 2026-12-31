@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { NavLink } from "@/components/nav-link";
 import { BrowseList } from "@/components/browse-list";
 import { CountryFilter } from "@/components/country-filter";
 import { Message } from "@/components/message";
@@ -47,12 +48,12 @@ export default async function GoalsPage({ searchParams }: Props) {
       <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <nav aria-label="Sort goals" className="flex gap-6">
           {([["new", "New"], ["voted", "Most voted"]] as const).map(([key, label]) => (
-            <Link
+            <NavLink
               key={key} href={href(key, country)} aria-current={sort === key ? "page" : undefined}
               className={`inline-flex min-h-11 items-center border-b-2 ${sort === key ? "border-accent" : "border-transparent text-muted hover:text-ink"}`}
             >
               {label}
-            </Link>
+            </NavLink>
           ))}
         </nav>
         <CountryFilter
@@ -65,9 +66,9 @@ export default async function GoalsPage({ searchParams }: Props) {
       {goals.length === 0 ? (
         <p className="border-y border-line py-8 leading-relaxed text-muted">
           {page > 1 ? "That's the end of the list. " : "No goals from here yet. "}
-          <Link href={href(sort, page > 1 ? country : null)} className="link text-ink">
+          <NavLink href={href(sort, page > 1 ? country : null)} className="link text-ink">
             {page > 1 ? "Back to the first page" : "See every country"}
-          </Link>
+          </NavLink>
         </p>
       ) : (
         <BrowseList key={href(sort, country, page)} goals={goals} />
@@ -75,9 +76,9 @@ export default async function GoalsPage({ searchParams }: Props) {
 
       {goals.length > 0 && (page > 1 || hasNext) && (
         <nav aria-label="Pages" className="grid grid-cols-3 items-center">
-          {page > 1 ? <Link href={href(sort, country, page - 1)} className="link justify-self-start">Previous</Link> : <span />}
+          {page > 1 ? <NavLink href={href(sort, country, page - 1)} className="link justify-self-start">Previous</NavLink> : <span />}
           <span className="text-center text-sm text-muted">Page {page}</span>
-          {hasNext && <Link href={href(sort, country, page + 1)} className="link justify-self-end">Next</Link>}
+          {hasNext && <NavLink href={href(sort, country, page + 1)} className="link justify-self-end">Next</NavLink>}
         </nav>
       )}
     </div>

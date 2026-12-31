@@ -9,6 +9,13 @@ export default async function core({ BASE, sql, newPage, shot, call, postGoal, a
     const image = new URL(await empty.locator(tag).first().getAttribute("content"));
     assert.equal((await fetch(BASE + image.pathname + image.search)).headers.get("content-type"), "image/png");
   }
+  const early = [];
+  empty.on("request", (r) => { if (r.url().includes("_rsc=")) early.push(new URL(r.url()).pathname); });
+  await empty.goto(BASE, { waitUntil: "networkidle" });
+  assert.deepEqual(early.filter((path) => path !== "/vote"), [], "menu pages load only when reached for");
+  const goalsLoad = empty.waitForRequest((r) => new URL(r.url()).pathname === "/goals");
+  await empty.getByRole("link", { name: "Goals", exact: true }).hover();
+  await goalsLoad;
   step("empty leaderboard, 404 and homepage preview image");
 
   const goals = ["Run a marathon", "Write a novel", "Learn to swim", "Call my grandmother every Sunday", "Open a small bakery", "Finish my degree"];

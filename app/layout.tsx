@@ -1,9 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { GeistSans } from "geist/font/sans";
-import Link from "next/link";
 import { APP_NAME, REVEAL_LABEL, siteUrl } from "@/lib/config";
 import "./globals.css";
+import { NavLink } from "@/components/nav-link";
 
 const serif = localFont({
   src: [{ path: "./fonts/instrument-serif-latin-400-normal.woff2", weight: "400" }],
@@ -34,19 +34,19 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`${serif.variable} ${serifExt.variable} ${GeistSans.variable}`}>
       <body className="flex min-h-dvh flex-col">
         <header className="mx-auto flex w-full max-w-2xl items-center justify-between px-5 pt-3 sm:px-8 sm:pt-6 lg:max-w-6xl lg:px-12 lg:pt-8">
-          <Link href="/" className="inline-flex min-h-11 items-center font-serif text-2xl lg:text-3xl">
+          <NavLink href="/" className="inline-flex min-h-11 items-center font-serif text-2xl lg:text-3xl">
             {APP_NAME}
-          </Link>
+          </NavLink>
           <nav className="flex gap-4 text-sm sm:gap-5 lg:gap-8 lg:text-base">
-            <Link href="/goals" className="inline-flex min-h-11 items-center hover:underline">
+            <NavLink href="/goals" className="inline-flex min-h-11 items-center hover:underline">
               Goals
-            </Link>
-            <Link href="/reveal" className="inline-flex min-h-11 items-center hover:underline">
+            </NavLink>
+            <NavLink href="/reveal" className="inline-flex min-h-11 items-center hover:underline">
               Reveal
-            </Link>
-            <Link href="/leaderboard" className="inline-flex min-h-11 items-center hover:underline">
+            </NavLink>
+            <NavLink href="/leaderboard" className="inline-flex min-h-11 items-center hover:underline">
               Leaderboard
-            </Link>
+            </NavLink>
           </nav>
         </header>
         <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-5 pb-16 pt-8 sm:px-8 sm:pt-14 lg:max-w-6xl lg:px-12 lg:pb-24">
